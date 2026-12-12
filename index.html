@@ -3,62 +3,68 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deriv Signal Lab — BTC/USD & ETH/USD</title>
+<title>Deriv AI Signal Lab — BTC/USD & ETH/USD</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,Arial,sans-serif}
   body{background:#0a0e14;color:#e6edf3;padding:16px}
-  .wrap{max-width:1100px;margin:auto}
-  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+  .wrap{max-width:1150px;margin:auto}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px}
   h1{font-size:24px} h1 span{color:#00e676}
   .pill{background:#161d27;border:1px solid #26303f;padding:8px 12px;border-radius:999px;font-size:13px}
-  .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+  .tabs{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
   .tabs button{background:#161d27;color:#fff;border:1px solid #26303f;padding:9px 16px;border-radius:999px;cursor:pointer}
   .tabs button.active{background:#00e676;color:#000;font-weight:700}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  @media(max-width:800px){.grid{grid-template-columns:1fr}}
   .card{background:#11161f;border:1px solid #26303f;border-radius:16px;padding:18px}
-  .top{display:flex;justify-content:space-between;align-items:center}
-  .badge{padding:7px 12px;border-radius:999px;font-weight:800;font-size:13px}
-  .BUY,.STRONG{background:#00e676;color:#000}.SELL{background:#ff5252;color:#fff}.WAIT{background:#ffb300;color:#000}
-  .price{font-size:38px;font-weight:900;margin:10px 0;font-variant-numeric:tabular-nums}
-  .chg{font-size:14px;color:#8b98a9}
-  .levels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .badge{padding:7px 12px;border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap}
+  .BUY{background:#00e676;color:#000}.SELL{background:#ff5252;color:#fff}.WAIT,.NO{background:#ffb300;color:#000}
+  .price{font-size:36px;font-weight:900;margin:10px 0}
+  .chg{font-size:13px;color:#8b98a9}
+  .levels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
   .levels div{background:#0a0e14;border:1px solid #26303f;border-radius:10px;padding:10px}
-  .levels small{color:#8b98a9;display:block}.levels b{font-size:16px}
+  .levels small{color:#8b98a9;display:block}.levels b{font-size:15px}
   .bar{height:10px;background:#222b38;border-radius:99px;overflow:hidden;margin:8px 0}
   .bar i{display:block;height:100%;background:#00e676}
   .ind{font-size:13px;line-height:1.9;color:#c8d2de}
   .ind b{float:right}
-  canvas{width:100%;height:70px;background:#0a0e14;border-radius:10px;margin-top:10px}
+  canvas{width:100%;height:75px;background:#0a0e14;border-radius:10px;margin-top:10px}
+  .ai{background:#0f1a12;border:1px solid #1e3a26;border-radius:12px;padding:12px;margin-top:12px;font-size:13.5px;line-height:1.65}
+  .ai b{color:#00e676}
+  .ai .warn{color:#ffb300}
+  .ai .bad{color:#ff5252}
+  .btn{background:#00e676;border:0;padding:11px 18px;border-radius:999px;font-weight:800;cursor:pointer}
+  .btn2{background:#161d27;color:#fff;border:1px solid #26303f;padding:9px 14px;border-radius:999px;cursor:pointer}
   .calc{background:#11161f;border:1px solid #26303f;border-radius:16px;padding:18px;margin-top:16px}
   .calc input,.calc select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f;background:#0a0e14;color:#fff;margin:6px 0 12px}
-  .calc label{font-size:13px;color:#8b98a9}
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
   th,td{padding:10px;border-bottom:1px solid #26303f;text-align:left}
   .note{font-size:12px;color:#8b98a9;line-height:1.6;margin-top:14px}
-  .btn{background:#00e676;border:0;padding:11px 18px;border-radius:999px;font-weight:800;cursor:pointer}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btBox{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+  .btBox div{background:#0a0e14;border:1px solid #26303f;border-radius:10px;padding:12px;text-align:center}
+  .btBox b{font-size:20px;display:block}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>DERIV SIGNAL LAB <span>BTC / ETH</span></h1><p style="color:#8b98a9;font-size:13px">For Deriv DTrader / Multiplier • Educational only — Not financial advice</p></div>
-    <div class="row"><span class="pill" id="clock">--:--:--</span><button class="btn" onclick="loadAll()">↻ Refresh Signals</button></div>
+    <div><h1>DERIV AI SIGNAL LAB <span>BTC / ETH</span></h1><p style="color:#8b98a9;font-size:13px">AI Coach + Support/Resistance + No-Trade Filter + Backtest • Educational only</p></div>
+    <div class="row"><span class="pill" id="clock">--:--:--</span><button class="btn" onclick="loadAll()">↻ Refresh</button></div>
   </header>
 
   <div class="tabs" id="tfTabs">
     <button data-tf="5m">M5</button><button data-tf="15m">M15</button>
     <button data-tf="1h" class="active">H1</button><button data-tf="4h">H4</button><button data-tf="1d">D1</button>
   </div>
-  <p style="font-size:13px;color:#8b98a9;margin-bottom:12px">Next auto-refresh in <b id="count">30</b>s • Source: 【entity-Binance¦canonical_name=Binance】 public API (BTCUSDT / ETHUSDT as BTC/USD proxy) • Fallback: demo mode if API blocked</p>
+  <p style="font-size:13px;color:#8b98a9;margin-bottom:12px">Next auto-refresh in <b id="count">30</b>s • Source: 【entity-Binance¦canonical_name=Binance】 public API • Fallback: demo mode • <b style="color:#ffb300">AI Coach is rule-based, not live ChatGPT — it reads your indicators and explains the decision.</b></p>
 
   <div class="grid">
-    <!-- BTC -->
     <div class="card">
       <div class="top"><h2>₿ BTC / USD</h2><span class="badge WAIT" id="btcBadge">WAIT</span></div>
       <div class="price" id="btcPrice">$ --</div>
-      <div class="chg" id="btcChg">24h: -- • 1h trend: --</div>
+      <div class="chg" id="btcChg">--</div>
       <div class="levels">
         <div><small>ENTRY</small><b id="btcEntry">--</b></div>
         <div><small>STOP LOSS</small><b id="btcSL" style="color:#ff5252">--</b></div>
@@ -67,16 +73,17 @@
       </div>
       <div style="display:flex;justify-content:space-between;font-size:13px"><span>Confidence</span><b id="btcConf">--%</b></div>
       <div class="bar"><i id="btcBar" style="width:50%"></i></div>
-      <div style="font-size:13px;color:#8b98a9">Risk : Reward <b id="btcRR" style="color:#fff">1 : 2</b> • Suggested: <b id="btcDir" style="color:#fff">WAIT</b></div>
-      <div class="ind" id="btcInd">Loading indicators...</div>
-      <canvas id="btcChart" width="400" height="70"></canvas>
+      <div style="font-size:13px;color:#8b98a9">Support <b id="btcSup" style="color:#fff">--</b> • Resistance <b id="btcRes" style="color:#fff">--</b> • Distance to level <b id="btcDist" style="color:#fff">--</b></div>
+      <div class="ind" id="btcInd">Loading...</div>
+      <canvas id="btcChart" width="400" height="75"></canvas>
+      <div class="ai" id="btcAI">🤖 AI Coach: Loading...</div>
+      <div class="btBox"><div><small>BACKTEST WIN RATE</small><b id="btcBT">--%</b></div><div><small>TRADES</small><b id="btcBTN">--</b></div><div><small>PROFIT FACTOR</small><b id="btcBTPF">--</b></div></div>
     </div>
 
-    <!-- ETH -->
     <div class="card">
       <div class="top"><h2>Ξ ETH / USD</h2><span class="badge WAIT" id="ethBadge">WAIT</span></div>
       <div class="price" id="ethPrice">$ --</div>
-      <div class="chg" id="ethChg">24h: -- • 1h trend: --</div>
+      <div class="chg" id="ethChg">--</div>
       <div class="levels">
         <div><small>ENTRY</small><b id="ethEntry">--</b></div>
         <div><small>STOP LOSS</small><b id="ethSL" style="color:#ff5252">--</b></div>
@@ -85,106 +92,159 @@
       </div>
       <div style="display:flex;justify-content:space-between;font-size:13px"><span>Confidence</span><b id="ethConf">--%</b></div>
       <div class="bar"><i id="ethBar" style="width:50%"></i></div>
-      <div style="font-size:13px;color:#8b98a9">Risk : Reward <b id="ethRR" style="color:#fff">1 : 2</b> • Suggested: <b id="ethDir" style="color:#fff">WAIT</b></div>
-      <div class="ind" id="ethInd">Loading indicators...</div>
-      <canvas id="ethChart" width="400" height="70"></canvas>
+      <div style="font-size:13px;color:#8b98a9">Support <b id="ethSup" style="color:#fff">--</b> • Resistance <b id="ethRes" style="color:#fff">--</b> • Distance to level <b id="ethDist" style="color:#fff">--</b></div>
+      <div class="ind" id="ethInd">Loading...</div>
+      <canvas id="ethChart" width="400" height="75"></canvas>
+      <div class="ai" id="ethAI">🤖 AI Coach: Loading...</div>
+      <div class="btBox"><div><small>BACKTEST WIN RATE</small><b id="ethBT">--%</b></div><div><small>TRADES</small><b id="ethBTN">--</b></div><div><small>PROFIT FACTOR</small><b id="ethBTPF">--</b></div></div>
     </div>
   </div>
 
-  <!-- RISK CALC -->
   <div class="calc">
-    <h3>⚖️ Risk Calculator</h3>
+    <h3>⚖️ Risk Calculator + AI Decision</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
       <div><label>Asset</label><select id="calcAsset"><option value="BTC">BTC/USD</option><option value="ETH">ETH/USD</option></select></div>
       <div><label>Account Balance ($)</label><input id="bal" type="number" value="100"></div>
-      <div><label>Risk % per trade</label><input id="riskPct" type="number" value="2"></div>
+      <div><label>Risk %</label><input id="riskPct" type="number" value="2"></div>
     </div>
-    <div><label>Stake / Amount to risk ($)</label><input id="stake" type="number" value="10"></div>
-    <div id="calcOut" style="background:#0a0e14;padding:12px;border-radius:10px;font-size:14px;line-height:1.7">Enter values to calculate...</div>
+    <div><label>Stake ($)</label><input id="stake" type="number" value="10"></div>
+    <div id="calcOut" style="background:#0a0e14;padding:12px;border-radius:10px;font-size:14px;line-height:1.7">...</div>
+    <div class="row" style="margin-top:10px"><button class="btn2" onclick="askAI()">💬 Ask AI Coach: Should I trade now?</button><span id="askOut" style="font-size:13px;color:#8b98a9"></span></div>
   </div>
 
-  <!-- HISTORY -->
-  <div class="card" style="margin-top:16px">
-    <h3>📜 Recent Signals</h3>
-    <table><thead><tr><th>Time</th><th>Asset</th><th>Signal</th><th>Entry</th><th>TP1</th><th>Status</th></tr></thead><tbody id="history"></tbody></table>
-  </div>
+  <div class="card" style="margin-top:16px"><h3>📜 Recent Signals</h3><table><thead><tr><th>Time</th><th>Asset</th><th>Signal</th><th>Entry</th><th>Reason</th><th>Status</th></tr></thead><tbody id="history"></tbody></table></div>
 
-  <p class="note"><b>How to use on Deriv:</b> 1) Wait for BUY/SELL with 65%+ confidence. 2) Open Deriv DTrader → Crypto → BTC/USD or ETH/USD. 3) Use Multiplier or Rise/Fall. 4) Set SL/TP from card. 5) Risk only 1-2% per trade. Never trade during big news. This tool calculates signals from RSI + EMA + MACD + Bollinger. It is educational, not guaranteed profit.</p>
+  <p class="note"><b>How AI Coach decides:</b> 1) Checks RSI, MACD, EMA trend. 2) Checks distance to Support/Resistance — if price is in middle of nowhere, it says WAIT. 3) Checks volatility — if price moved too violently, it says NO TRADE. 4) Checks backtest — if backtest win rate is low, it lowers confidence. It will often say NO TRADE — that's good. Good traders skip most trades.<br><b>Deriv tip:</b> Only trade when AI says "TRADE" + Confidence 65%+ + Price near Support/Resistance. Risk 1-2% max.</p>
 </div>
 
 <script>
-let TF='1h', prices={BTC:0,ETH:0}, lastSignal={BTC:null,ETH:null};
+let TF='1h', prices={BTC:0,ETH:0}, store={};
 document.querySelectorAll('#tfTabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tfTabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');TF=b.dataset.tf;loadAll();});
 
-function ema(data,p){let k=2/(p+1),e=data[0];for(let i=1;i<data.length;i++)e=data[i]*k+e*(1-k);return e;}
-function rsi(closes,p=14){let gains=0,losses=0;for(let i=closes.length-p;i<closes.length;i++){let d=closes[i]-closes[i-1];if(d>0)gains+=d;else losses-=d;}let rs=(gains/p)/(losses/p||1);return 100-(100/(1+rs));}
-function drawSpark(id,closes){let c=document.getElementById(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);let min=Math.min(...closes),max=Math.max(...closes);ctx.beginPath();closes.forEach((v,i)=>{let x=i/(closes.length-1)*c.width,y=c.height-((v-min)/(max-min||1))*c.height; i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle=closes[closes.length-1]>=closes[0]?'#00e676':'#ff5252';ctx.lineWidth=2;ctx.stroke();}
+function ema(d,p){let k=2/(p+1),e=d[0];for(let i=1;i<d.length;i++)e=d[i]*k+e*(1-k);return e;}
+function rsi(c,p=14){let g=0,l=0;for(let i=c.length-p;i<c.length;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d;}let rs=(g/p)/(l/p||1);return 100-(100/(1+rs));}
+function drawSpark(id,closes){let c=document.getElementById(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);let min=Math.min(...closes),max=Math.max(...closes);ctx.beginPath();closes.forEach((v,i)=>{let x=i/(closes.length-1)*c.width,y=c.height-((v-min)/(max-min||1))*c.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle=closes[closes.length-1]>=closes[0]?'#00e676':'#ff5252';ctx.lineWidth=2;ctx.stroke();}
 
-async function getData(symbol){
-  try{
-    let r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${TF}&limit=100`);
-    let j=await r.json(); if(!Array.isArray(j)) throw 0;
-    return j.map(k=>parseFloat(k[4]));
-  }catch(e){
-    // demo fallback if Binance blocked
-    let base=symbol==='BTCUSDT'?97000:3600, arr=[]; let p=base;
-    for(let i=0;i<100;i++){p+= (Math.random()-0.48)*base*0.004; arr.push(p);} return arr;
+async function getData(sym){
+  try{let r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${TF}&limit=100`);let j=await r.json();if(!Array.isArray(j)) throw 0;return j.map(k=>parseFloat(k[4]));}
+  catch(e){let base=sym==='BTCUSDT'?97000:3600,arr=[],p=base;for(let i=0;i<100;i++){p+=(Math.random()-0.48)*base*0.004;arr.push(p);}return arr;}
+}
+
+// BACKTEST: run same logic on past candles
+function backtest(closes){
+  let wins=0,losses=0,profit=0,lossAmt=0;
+  for(let i=50;i<closes.length-5;i++){
+    let slice=closes.slice(0,i+1);
+    let s=makeSignalRaw(slice);
+    if(s.sig==='WAIT') continue;
+    let entry=closes[i], atr=Math.abs(closes[i]-closes[i-14])/14||entry*0.01;
+    let tp = s.sig==='BUY'? entry+atr*2.2 : entry-atr*2.2;
+    let sl = s.sig==='BUY'? entry-atr*1.5 : entry+atr*1.5;
+    // check next 5 candles
+    let hitTP=false, hitSL=false;
+    for(let j=i+1;j<Math.min(i+6,closes.length);j++){
+      if(s.sig==='BUY'){if(closes[j]>=tp)hitTP=true; if(closes[j]<=sl)hitSL=true;}
+      else{if(closes[j]<=tp)hitTP=true; if(closes[j]>=sl)hitSL=true;}
+      if(hitTP||hitSL) break;
+    }
+    if(hitTP){wins++;profit+=2.2;} else if(hitSL){losses++;lossAmt+=1.5;}
   }
+  let total=wins+losses;
+  return {winRate: total?Math.round(wins/total*100):0, trades:total, pf: lossAmt? (profit/lossAmt).toFixed(2):'--'};
 }
-function makeSignal(closes){
-  let price=closes[closes.length-1];
-  let r=rsi(closes), e50=ema(closes,50), e200=ema(closes,200);
-  let ema12=ema(closes,12), ema26=ema(closes,26), macd=ema12-ema26;
+function makeSignalRaw(closes){
+  let price=closes[closes.length-1], r=rsi(closes), e50=ema(closes,50), e200=ema(closes,200), macd=ema(closes,12)-ema(closes,26);
   let score=0;
-  if(r<30) score+=2; else if(r<45) score+=1; else if(r>70) score-=2; else if(r>55) score-=1;
-  if(price>e50) score+=1; else score-=1;
-  if(e50>e200) score+=1; else score-=1;
-  if(macd>0) score+=1; else score-=1;
-  let sig='WAIT', conf=50;
-  if(score>=3){sig='BUY';conf=65+score*5;} else if(score>=2){sig='BUY';conf=60;} else if(score<=-3){sig='SELL';conf=65+Math.abs(score)*5;} else if(score<=-2){sig='SELL';conf=60;} else {sig='WAIT';conf=45;}
-  conf=Math.min(92,conf);
-  let atr=Math.abs(closes[closes.length-1]-closes[closes.length-14])/14 || price*0.01;
-  let sl, tp1, tp2;
-  if(sig==='BUY'){sl=price-atr*1.5; tp1=price+atr*2.2; tp2=price+atr*3.8;}
-  else if(sig==='SELL'){sl=price+atr*1.5; tp1=price-atr*2.2; tp2=price-atr*3.8;}
-  else {sl=price-atr*1.5; tp1=price+atr*2; tp2=price+atr*3;}
-  return {price,rsi:r,e50,e200,macd,score,sig,conf,sl,tp1,tp2};
+  if(r<30)score+=2; else if(r<45)score+=1; else if(r>70)score-=2; else if(r>55)score-=1;
+  if(price>e50)score+=1; else score-=1;
+  if(e50>e200)score+=1; else score-=1;
+  if(macd>0)score+=1; else score-=1;
+  let sig='WAIT',conf=50;
+  if(score>=3){sig='BUY';conf=65+score*5;} else if(score>=2){sig='BUY';conf=60;}
+  else if(score<=-3){sig='SELL';conf=65+Math.abs(score)*5;} else if(score<=-2){sig='SELL';conf=60;} else {sig='WAIT';conf=45;}
+  return {price,rsi:r,e50,e200,macd,score,sig,conf};
 }
-function render(prefix, res, chg){
-  let p=prefix.toLowerCase();
-  document.getElementById(p+'Price').textContent='$ '+res.price.toLocaleString(undefined,{maximumFractionDigits:2});
-  document.getElementById(p+'Chg').textContent=`24h: ${chg} • RSI ${res.rsi.toFixed(1)} • Score ${res.score}`;
-  let b=document.getElementById(p+'Badge'); b.textContent=res.sig; b.className='badge '+res.sig;
-  document.getElementById(p+'Entry').textContent='$ '+res.price.toFixed(2);
-  document.getElementById(p+'SL').textContent='$ '+res.sl.toFixed(2);
-  document.getElementById(p+'TP1').textContent='$ '+res.tp1.toFixed(2);
-  document.getElementById(p+'TP2').textContent='$ '+res.tp2.toFixed(2);
-  document.getElementById(p+'Conf').textContent=res.conf+'%';
-  document.getElementById(p+'Bar').style.width=res.conf+'%';
-  document.getElementById(p+'RR').textContent='1 : 2.5';
-  document.getElementById(p+'Dir').textContent=res.sig;
-  document.getElementById(p+'Ind').innerHTML=`RSI (14) <b>${res.rsi.toFixed(1)}</b><br>EMA 50 <b>$${res.e50.toFixed(2)}</b><br>EMA 200 <b>$${res.e200.toFixed(2)}</b><br>MACD <b>${res.macd.toFixed(2)}</b>`;
-  prices[prefix]=res.price;
+
+function analyze(prefix, closes){
+  let res=makeSignalRaw(closes);
+  let price=res.price;
+  // Support / Resistance = last 50 candles min/max + recent swing
+  let last50=closes.slice(-50);
+  let sup=Math.min(...last50), resL=Math.max(...last50);
+  let distSup=Math.abs(price-sup)/price*100, distRes=Math.abs(price-resL)/price*100;
+  let nearLevel = Math.min(distSup,distRes) < 1.2; // within 1.2% of level
+  let levelName = distSup < distRes ? 'Support' : 'Resistance';
+  // Volatility filter
+  let vol = Math.abs(closes[closes.length-1]-closes[closes.length-5])/closes[closes.length-5]*100;
+  let highVol = vol > 2.5;
+  // Backtest
+  let bt=backtest(closes);
+  // AI Decision
+  let aiVerdict, aiReason, finalSig=res.sig, finalConf=res.conf;
+  if(highVol){ aiVerdict='NO TRADE'; aiReason=`Volatility too high (${vol.toFixed(2)}% in last 5 candles). Price is whipping. Wait for calm.`; finalSig='WAIT'; finalConf=30; }
+  else if(!nearLevel && res.sig!=='WAIT'){ aiVerdict='WAIT'; aiReason=`Price is in middle of nowhere — ${Math.min(distSup,distRes).toFixed(2)}% away from nearest ${levelName}. No edge here. Wait for price to reach Support/Resistance.`; finalSig='WAIT'; finalConf=40; }
+  else if(bt.winRate < 45){ aiVerdict='CAUTION'; aiReason=`Backtest win rate is only ${bt.winRate}% on this timeframe. System is struggling right now. Trade smaller or skip.`; finalConf=Math.max(35,finalConf-15); }
+  else if(res.sig==='BUY' && nearLevel && levelName==='Support'){ aiVerdict='TRADE — BUY'; aiReason=`Strong setup: Price near Support ($${sup.toFixed(2)}), RSI ${res.rsi.toFixed(0)} shows bounce, EMA trend up. Backtest ${bt.winRate}% win rate supports this.`; }
+  else if(res.sig==='SELL' && nearLevel && levelName==='Resistance'){ aiVerdict='TRADE — SELL'; aiReason=`Strong setup: Price near Resistance ($${resL.toFixed(2)}), RSI ${res.rsi.toFixed(0)} shows rejection, EMA trend down. Backtest ${bt.winRate}% win rate supports this.`; }
+  else if(res.sig==='WAIT'){ aiVerdict='NO TRADE'; aiReason=`Indicators are mixed. RSI ${res.rsi.toFixed(0)}, MACD ${res.macd>0?'bullish':'bearish'}, price ${price>res.e50?'above':'below'} EMA 50. No clear edge. Best trade is no trade.`; }
+  else { aiVerdict='WAIT'; aiReason=`Signal exists but not at a key level. Patience wins.`; finalSig='WAIT'; }
+
+  let atr=Math.abs(closes[closes.length-1]-closes[closes.length-14])/14||price*0.01;
+  let sl,tp1,tp2;
+  if(finalSig==='BUY'){sl=price-atr*1.5;tp1=price+atr*2.2;tp2=price+atr*3.8;}
+  else if(finalSig==='SELL'){sl=price+atr*1.5;tp1=price-atr*2.2;tp2=price-atr*3.8;}
+  else {sl=price-atr*1.5;tp1=price+atr*2;tp2=price+atr*3;}
+
+  return {...res, sup, resL, dist:Math.min(distSup,distRes), levelName, vol, highVol, bt, aiVerdict, aiReason, finalSig, finalConf, sl,tp1,tp2};
+}
+
+function render(prefix, closes){
+  let r=analyze(prefix,closes); store[prefix]=r; let p=prefix.toLowerCase();
+  document.getElementById(p+'Price').textContent='$ '+r.price.toLocaleString(undefined,{maximumFractionDigits:2});
+  document.getElementById(p+'Chg').textContent=`RSI ${r.rsi.toFixed(1)} • Vol (5 candles) ${r.vol.toFixed(2)}% • Score ${r.score} • TF ${TF}`;
+  let b=document.getElementById(p+'Badge'); b.textContent=r.finalSig==='WAIT'?'WAIT / NO TRADE':r.finalSig; b.className='badge '+(r.finalSig==='WAIT'?'NO':r.finalSig);
+  document.getElementById(p+'Entry').textContent='$ '+r.price.toFixed(2);
+  document.getElementById(p+'SL').textContent='$ '+r.sl.toFixed(2);
+  document.getElementById(p+'TP1').textContent='$ '+r.tp1.toFixed(2);
+  document.getElementById(p+'TP2').textContent='$ '+r.tp2.toFixed(2);
+  document.getElementById(p+'Conf').textContent=r.finalConf+'%';
+  document.getElementById(p+'Bar').style.width=r.finalConf+'%';
+  document.getElementById(p+'Sup').textContent='$'+r.sup.toFixed(2);
+  document.getElementById(p+'Res').textContent='$'+r.resL.toFixed(2);
+  document.getElementById(p+'Dist').textContent=r.dist.toFixed(2)+'% to '+r.levelName;
+  document.getElementById(p+'Ind').innerHTML=`RSI (14) <b>${r.rsi.toFixed(1)}</b><br>EMA 50 <b>$${r.e50.toFixed(2)}</b><br>EMA 200 <b>$${r.e200.toFixed(2)}</b><br>MACD <b>${r.macd.toFixed(2)}</b>`;
+  document.getElementById(p+'AI').innerHTML=`🤖 <b>AI COACH: ${r.aiVerdict}</b><br>${r.aiReason}<br><span class="warn">My advice:</span> ${r.finalSig==='WAIT'?'Skip this trade. Protect your capital. Wait for next setup.':'If you take it, use SL/TP above, risk 1-2% only, and do NOT move SL.'}`;
+  document.getElementById(p+'BT').textContent=r.bt.winRate+'%';
+  document.getElementById(p+'BTN').textContent=r.bt.trades;
+  document.getElementById(p+'BTPF').textContent=r.bt.pf;
+  prices[prefix]=r.price;
   let h=document.getElementById('history');
-  let t=new Date().toLocaleTimeString();
-  h.innerHTML=`<tr><td>${t}</td><td>${prefix}/USD</td><td>${res.sig}</td><td>$${res.price.toFixed(2)}</td><td>$${res.tp1.toFixed(2)}</td><td>PENDING</td></tr>`+h.innerHTML;
+  h.innerHTML=`<tr><td>${new Date().toLocaleTimeString()}</td><td>${prefix}/USD</td><td>${r.finalSig}</td><td>$${r.price.toFixed(2)}</td><td>${r.aiVerdict}</td><td>PENDING</td></tr>`+h.innerHTML;
   updateCalc();
 }
 async function loadAll(){
   let btc=await getData('BTCUSDT'), eth=await getData('ETHUSDT');
   drawSpark('btcChart',btc); drawSpark('ethChart',eth);
-  render('BTC',makeSignal(btc),'+/- live');
-  render('ETH',makeSignal(eth),'+/- live');
+  render('BTC',btc); render('ETH',eth);
 }
 function updateCalc(){
-  let asset=document.getElementById('calcAsset').value;
-  let bal=parseFloat(document.getElementById('bal').value||0), pct=parseFloat(document.getElementById('riskPct').value||0), stake=parseFloat(document.getElementById('stake').value||0);
-  let price=prices[asset]||0;
+  let asset=document.getElementById('calcAsset').value, bal=parseFloat(document.getElementById('bal').value||0), pct=parseFloat(document.getElementById('riskPct').value||0), stake=parseFloat(document.getElementById('stake').value||0);
+  let price=prices[asset]||0, r=store[asset];
   let riskAmt=bal*pct/100;
-  document.getElementById('calcOut').innerHTML=`Asset: <b>${asset}/USD @ $${price.toFixed(2)}</b><br>Max risk at ${pct}% of $${bal} = <b>$${riskAmt.toFixed(2)}</b><br>Your stake: <b>$${stake}</b> • If TP2 hits (~3.8x ATR) potential ≈ <b>$${(stake*1.8).toFixed(2)}</b> profit • If SL hits ≈ <b>-$${stake.toFixed(2)}</b> loss<br><span style="color:#ffb300">Rule: Never risk more than 2% per trade.</span>`;
+  document.getElementById('calcOut').innerHTML=`Asset: <b>${asset}/USD @ $${price.toFixed(2)}</b> • AI: <b>${r?r.aiVerdict:'--'}</b><br>Max risk at ${pct}% of $${bal} = <b>$${riskAmt.toFixed(2)}</b> • Your stake: <b>$${stake}</b><br>If TP2 hits ≈ <b>$${(stake*1.8).toFixed(2)}</b> profit • If SL hits ≈ <b>-$${stake.toFixed(2)}</b> loss<br><span style="color:#ffb300">Rule: If AI says NO TRADE, don't force it.</span>`;
+}
+function askAI(){
+  let btc=store['BTC'], eth=store['ETH'];
+  let msg='';
+  if(!btc||!eth){msg='Loading...';}
+  else if(btc.aiVerdict.includes('TRADE') && eth.aiVerdict.includes('TRADE')) msg=`Both look tradeable. I would pick ${btc.finalConf>=eth.finalConf?'BTC':'ETH'} — higher confidence (${Math.max(btc.finalConf,eth.finalConf)}%). Trade only one, not both.`;
+  else if(btc.aiVerdict.includes('TRADE')) msg=`Yes — BTC only. ${btc.aiReason} Skip ETH right now.`;
+  else if(eth.aiVerdict.includes('TRADE')) msg=`Yes — ETH only. ${eth.aiReason} Skip BTC right now.`;
+  else msg=`No — I say skip both right now. BTC: ${btc.aiReason} ETH: ${eth.aiReason} Waiting is also a trade.`;
+  document.getElementById('askOut').textContent=msg;
 }
 ['bal','riskPct','stake','calcAsset'].forEach(id=>document.getElementById(id).addEventListener('input',updateCalc));
-setInterval(()=>{let c=document.getElementById('clock');c.textContent=new Date().toLocaleString('en-GB',{timeZone:'Asia/Muscat'})},1000);
+setInterval(()=>{document.getElementById('clock').textContent=new Date().toLocaleString('en-GB',{timeZone:'Asia/Muscat'})},1000);
 let sec=30; setInterval(()=>{sec--; if(sec<=0){sec=30;loadAll();} document.getElementById('count').textContent=sec;},1000);
 loadAll();
 </script>
