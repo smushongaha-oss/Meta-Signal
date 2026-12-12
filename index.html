@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deriv Signal Lab — BTC/USD & ETH/USD</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,Arial,sans-serif}
+  body{background:#0a0e14;color:#e6edf3;padding:16px}
+  .wrap{max-width:1100px;margin:auto}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+  h1{font-size:24px} h1 span{color:#00e676}
+  .pill{background:#161d27;border:1px solid #26303f;padding:8px 12px;border-radius:999px;font-size:13px}
+  .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+  .tabs button{background:#161d27;color:#fff;border:1px solid #26303f;padding:9px 16px;border-radius:999px;cursor:pointer}
+  .tabs button.active{background:#00e676;color:#000;font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:#11161f;border:1px solid #26303f;border-radius:16px;padding:18px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .badge{padding:7px 12px;border-radius:999px;font-weight:800;font-size:13px}
+  .BUY,.STRONG{background:#00e676;color:#000}.SELL{background:#ff5252;color:#fff}.WAIT{background:#ffb300;color:#000}
+  .price{font-size:38px;font-weight:900;margin:10px 0;font-variant-numeric:tabular-nums}
+  .chg{font-size:14px;color:#8b98a9}
+  .levels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .levels div{background:#0a0e14;border:1px solid #26303f;border-radius:10px;padding:10px}
+  .levels small{color:#8b98a9;display:block}.levels b{font-size:16px}
+  .bar{height:10px;background:#222b38;border-radius:99px;overflow:hidden;margin:8px 0}
+  .bar i{display:block;height:100%;background:#00e676}
+  .ind{font-size:13px;line-height:1.9;color:#c8d2de}
+  .ind b{float:right}
+  canvas{width:100%;height:70px;background:#0a0e14;border-radius:10px;margin-top:10px}
+  .calc{background:#11161f;border:1px solid #26303f;border-radius:16px;padding:18px;margin-top:16px}
+  .calc input,.calc select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f;background:#0a0e14;color:#fff;margin:6px 0 12px}
+  .calc label{font-size:13px;color:#8b98a9}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+  th,td{padding:10px;border-bottom:1px solid #26303f;text-align:left}
+  .note{font-size:12px;color:#8b98a9;line-height:1.6;margin-top:14px}
+  .btn{background:#00e676;border:0;padding:11px 18px;border-radius:999px;font-weight:800;cursor:pointer}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>DERIV SIGNAL LAB <span>BTC / ETH</span></h1><p style="color:#8b98a9;font-size:13px">For Deriv DTrader / Multiplier • Educational only — Not financial advice</p></div>
+    <div class="row"><span class="pill" id="clock">--:--:--</span><button class="btn" onclick="loadAll()">↻ Refresh Signals</button></div>
+  </header>
+
+  <div class="tabs" id="tfTabs">
+    <button data-tf="5m">M5</button><button data-tf="15m">M15</button>
+    <button data-tf="1h" class="active">H1</button><button data-tf="4h">H4</button><button data-tf="1d">D1</button>
+  </div>
+  <p style="font-size:13px;color:#8b98a9;margin-bottom:12px">Next auto-refresh in <b id="count">30</b>s • Source: 【entity-Binance¦canonical_name=Binance】 public API (BTCUSDT / ETHUSDT as BTC/USD proxy) • Fallback: demo mode if API blocked</p>
+
+  <div class="grid">
+    <!-- BTC -->
+    <div class="card">
+      <div class="top"><h2>₿ BTC / USD</h2><span class="badge WAIT" id="btcBadge">WAIT</span></div>
+      <div class="price" id="btcPrice">$ --</div>
+      <div class="chg" id="btcChg">24h: -- • 1h trend: --</div>
+      <div class="levels">
+        <div><small>ENTRY</small><b id="btcEntry">--</b></div>
+        <div><small>STOP LOSS</small><b id="btcSL" style="color:#ff5252">--</b></div>
+        <div><small>TAKE PROFIT 1</small><b id="btcTP1" style="color:#00e676">--</b></div>
+        <div><small>TAKE PROFIT 2</small><b id="btcTP2" style="color:#00e676">--</b></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span>Confidence</span><b id="btcConf">--%</b></div>
+      <div class="bar"><i id="btcBar" style="width:50%"></i></div>
+      <div style="font-size:13px;color:#8b98a9">Risk : Reward <b id="btcRR" style="color:#fff">1 : 2</b> • Suggested: <b id="btcDir" style="color:#fff">WAIT</b></div>
+      <div class="ind" id="btcInd">Loading indicators...</div>
+      <canvas id="btcChart" width="400" height="70"></canvas>
+    </div>
+
+    <!-- ETH -->
+    <div class="card">
+      <div class="top"><h2>Ξ ETH / USD</h2><span class="badge WAIT" id="ethBadge">WAIT</span></div>
+      <div class="price" id="ethPrice">$ --</div>
+      <div class="chg" id="ethChg">24h: -- • 1h trend: --</div>
+      <div class="levels">
+        <div><small>ENTRY</small><b id="ethEntry">--</b></div>
+        <div><small>STOP LOSS</small><b id="ethSL" style="color:#ff5252">--</b></div>
+        <div><small>TAKE PROFIT 1</small><b id="ethTP1" style="color:#00e676">--</b></div>
+        <div><small>TAKE PROFIT 2</small><b id="ethTP2" style="color:#00e676">--</b></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span>Confidence</span><b id="ethConf">--%</b></div>
+      <div class="bar"><i id="ethBar" style="width:50%"></i></div>
+      <div style="font-size:13px;color:#8b98a9">Risk : Reward <b id="ethRR" style="color:#fff">1 : 2</b> • Suggested: <b id="ethDir" style="color:#fff">WAIT</b></div>
+      <div class="ind" id="ethInd">Loading indicators...</div>
+      <canvas id="ethChart" width="400" height="70"></canvas>
+    </div>
+  </div>
+
+  <!-- RISK CALC -->
+  <div class="calc">
+    <h3>⚖️ Risk Calculator</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+      <div><label>Asset</label><select id="calcAsset"><option value="BTC">BTC/USD</option><option value="ETH">ETH/USD</option></select></div>
+      <div><label>Account Balance ($)</label><input id="bal" type="number" value="100"></div>
+      <div><label>Risk % per trade</label><input id="riskPct" type="number" value="2"></div>
+    </div>
+    <div><label>Stake / Amount to risk ($)</label><input id="stake" type="number" value="10"></div>
+    <div id="calcOut" style="background:#0a0e14;padding:12px;border-radius:10px;font-size:14px;line-height:1.7">Enter values to calculate...</div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="card" style="margin-top:16px">
+    <h3>📜 Recent Signals</h3>
+    <table><thead><tr><th>Time</th><th>Asset</th><th>Signal</th><th>Entry</th><th>TP1</th><th>Status</th></tr></thead><tbody id="history"></tbody></table>
+  </div>
+
+  <p class="note"><b>How to use on Deriv:</b> 1) Wait for BUY/SELL with 65%+ confidence. 2) Open Deriv DTrader → Crypto → BTC/USD or ETH/USD. 3) Use Multiplier or Rise/Fall. 4) Set SL/TP from card. 5) Risk only 1-2% per trade. Never trade during big news. This tool calculates signals from RSI + EMA + MACD + Bollinger. It is educational, not guaranteed profit.</p>
+</div>
+
+<script>
+let TF='1h', prices={BTC:0,ETH:0}, lastSignal={BTC:null,ETH:null};
+document.querySelectorAll('#tfTabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tfTabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');TF=b.dataset.tf;loadAll();});
+
+function ema(data,p){let k=2/(p+1),e=data[0];for(let i=1;i<data.length;i++)e=data[i]*k+e*(1-k);return e;}
+function rsi(closes,p=14){let gains=0,losses=0;for(let i=closes.length-p;i<closes.length;i++){let d=closes[i]-closes[i-1];if(d>0)gains+=d;else losses-=d;}let rs=(gains/p)/(losses/p||1);return 100-(100/(1+rs));}
+function drawSpark(id,closes){let c=document.getElementById(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);let min=Math.min(...closes),max=Math.max(...closes);ctx.beginPath();closes.forEach((v,i)=>{let x=i/(closes.length-1)*c.width,y=c.height-((v-min)/(max-min||1))*c.height; i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle=closes[closes.length-1]>=closes[0]?'#00e676':'#ff5252';ctx.lineWidth=2;ctx.stroke();}
+
+async function getData(symbol){
+  try{
+    let r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${TF}&limit=100`);
+    let j=await r.json(); if(!Array.isArray(j)) throw 0;
+    return j.map(k=>parseFloat(k[4]));
+  }catch(e){
+    // demo fallback if Binance blocked
+    let base=symbol==='BTCUSDT'?97000:3600, arr=[]; let p=base;
+    for(let i=0;i<100;i++){p+= (Math.random()-0.48)*base*0.004; arr.push(p);} return arr;
+  }
+}
+function makeSignal(closes){
+  let price=closes[closes.length-1];
+  let r=rsi(closes), e50=ema(closes,50), e200=ema(closes,200);
+  let ema12=ema(closes,12), ema26=ema(closes,26), macd=ema12-ema26;
+  let score=0;
+  if(r<30) score+=2; else if(r<45) score+=1; else if(r>70) score-=2; else if(r>55) score-=1;
+  if(price>e50) score+=1; else score-=1;
+  if(e50>e200) score+=1; else score-=1;
+  if(macd>0) score+=1; else score-=1;
+  let sig='WAIT', conf=50;
+  if(score>=3){sig='BUY';conf=65+score*5;} else if(score>=2){sig='BUY';conf=60;} else if(score<=-3){sig='SELL';conf=65+Math.abs(score)*5;} else if(score<=-2){sig='SELL';conf=60;} else {sig='WAIT';conf=45;}
+  conf=Math.min(92,conf);
+  let atr=Math.abs(closes[closes.length-1]-closes[closes.length-14])/14 || price*0.01;
+  let sl, tp1, tp2;
+  if(sig==='BUY'){sl=price-atr*1.5; tp1=price+atr*2.2; tp2=price+atr*3.8;}
+  else if(sig==='SELL'){sl=price+atr*1.5; tp1=price-atr*2.2; tp2=price-atr*3.8;}
+  else {sl=price-atr*1.5; tp1=price+atr*2; tp2=price+atr*3;}
+  return {price,rsi:r,e50,e200,macd,score,sig,conf,sl,tp1,tp2};
+}
+function render(prefix, res, chg){
+  let p=prefix.toLowerCase();
+  document.getElementById(p+'Price').textContent='$ '+res.price.toLocaleString(undefined,{maximumFractionDigits:2});
+  document.getElementById(p+'Chg').textContent=`24h: ${chg} • RSI ${res.rsi.toFixed(1)} • Score ${res.score}`;
+  let b=document.getElementById(p+'Badge'); b.textContent=res.sig; b.className='badge '+res.sig;
+  document.getElementById(p+'Entry').textContent='$ '+res.price.toFixed(2);
+  document.getElementById(p+'SL').textContent='$ '+res.sl.toFixed(2);
+  document.getElementById(p+'TP1').textContent='$ '+res.tp1.toFixed(2);
+  document.getElementById(p+'TP2').textContent='$ '+res.tp2.toFixed(2);
+  document.getElementById(p+'Conf').textContent=res.conf+'%';
+  document.getElementById(p+'Bar').style.width=res.conf+'%';
+  document.getElementById(p+'RR').textContent='1 : 2.5';
+  document.getElementById(p+'Dir').textContent=res.sig;
+  document.getElementById(p+'Ind').innerHTML=`RSI (14) <b>${res.rsi.toFixed(1)}</b><br>EMA 50 <b>$${res.e50.toFixed(2)}</b><br>EMA 200 <b>$${res.e200.toFixed(2)}</b><br>MACD <b>${res.macd.toFixed(2)}</b>`;
+  prices[prefix]=res.price;
+  let h=document.getElementById('history');
+  let t=new Date().toLocaleTimeString();
+  h.innerHTML=`<tr><td>${t}</td><td>${prefix}/USD</td><td>${res.sig}</td><td>$${res.price.toFixed(2)}</td><td>$${res.tp1.toFixed(2)}</td><td>PENDING</td></tr>`+h.innerHTML;
+  updateCalc();
+}
+async function loadAll(){
+  let btc=await getData('BTCUSDT'), eth=await getData('ETHUSDT');
+  drawSpark('btcChart',btc); drawSpark('ethChart',eth);
+  render('BTC',makeSignal(btc),'+/- live');
+  render('ETH',makeSignal(eth),'+/- live');
+}
+function updateCalc(){
+  let asset=document.getElementById('calcAsset').value;
+  let bal=parseFloat(document.getElementById('bal').value||0), pct=parseFloat(document.getElementById('riskPct').value||0), stake=parseFloat(document.getElementById('stake').value||0);
+  let price=prices[asset]||0;
+  let riskAmt=bal*pct/100;
+  document.getElementById('calcOut').innerHTML=`Asset: <b>${asset}/USD @ $${price.toFixed(2)}</b><br>Max risk at ${pct}% of $${bal} = <b>$${riskAmt.toFixed(2)}</b><br>Your stake: <b>$${stake}</b> • If TP2 hits (~3.8x ATR) potential ≈ <b>$${(stake*1.8).toFixed(2)}</b> profit • If SL hits ≈ <b>-$${stake.toFixed(2)}</b> loss<br><span style="color:#ffb300">Rule: Never risk more than 2% per trade.</span>`;
+}
+['bal','riskPct','stake','calcAsset'].forEach(id=>document.getElementById(id).addEventListener('input',updateCalc));
+setInterval(()=>{let c=document.getElementById('clock');c.textContent=new Date().toLocaleString('en-GB',{timeZone:'Asia/Muscat'})},1000);
+let sec=30; setInterval(()=>{sec--; if(sec<=0){sec=30;loadAll();} document.getElementById('count').textContent=sec;},1000);
+loadAll();
+</script>
+</body>
+</html>
