@@ -44,6 +44,9 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f
 .mini{background:#0f141c;border:1px solid #26303f;border-radius:12px;padding:11px;cursor:pointer}
 .mini.active{border:2px solid #00e676}
 .allGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;margin-top:10px}
+.tgBox{background:#08131f;border:1px solid #2aa3ef;border-radius:14px;padding:14px;margin:12px 0}
+.tgBox input[type=text],.tgBox input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid #2aa3ef;background:#05070c;color:#fff;margin:6px 0;font-family:monospace}
+.tgBox label{font-size:13px;color:#c8d2de;display:flex;align-items:center;gap:6px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -64,6 +67,21 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f
 </div>
 <div class="debug" id="debugLog">📋 Deriv WebSocket Log:<br>Waiting...</div>
 <div id="accInfo" style="display:none;background:#0a1a12;border:1px solid #1e3a26;border-radius:10px;padding:10px;margin-top:10px;font-size:13px"></div>
+</div>
+
+<div class="tgBox">
+<b style="color:#2aa3ef">✈️ Telegram alerts</b>
+<p style="font-size:12px;color:#8b98a9;margin-top:4px">1) Telegram → @BotFather → /newbot → copy the bot token. 2) Open your bot and send it any message (/start). 3) Paste the token, tap <b>Find my Chat ID</b>, then <b>Save</b>. Stored only in this browser.</p>
+<input id="tgToken" type="password" placeholder="Bot token (123456:ABC...)">
+<input id="tgChat" type="text" placeholder="Chat ID">
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+<button class="btn" onclick="tgSave()">💾 Save</button>
+<button class="btn2" onclick="tgFindChat()">🔎 Find my Chat ID</button>
+<button class="btn2" onclick="tgTest()">🧪 Test</button>
+<button class="btn2" onclick="tgSendAll()">📤 Send current signals</button>
+<label><input type="checkbox" id="tgOn"> Auto-send new BUY/SELL signals</label>
+<span id="tgStatus" style="font-size:12px;color:#8b98a9"></span>
+</div>
 </div>
 
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
@@ -218,6 +236,7 @@ function connect(){
       let closes=d.candles.map(c=>Number(c.close));
       closesMap[sym.id]=closes;
       store[sym.id]=quantumAnalyze(sym,closes,'DERIV LIVE');
+      checkAlert(sym,store[sym.id]);
       renderAll();
       let cur=SYMBOLS.find(s=>s.name===CURRENT); if(cur&&cur.id===sym.id)renderMain(cur);
       return;
@@ -306,6 +325,70 @@ async function connectAuth(){
     $('tokenStatus').textContent='❌ '+err.message;
   }
 }
+
+// ===== TELEGRAM ALERTS =====
+let TG_TOKEN=(localStorage.getItem('tg_token')||'').trim(), TG_CHAT=(localStorage.getItem('tg_chat')||'').trim(), TG_ON=localStorage.getItem('tg_on')==='1';
+const lastSig={}, lastSentAt={}, COOLDOWN=60*60*1000; // same symbol+direction at most once per hour
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function tgMsg(t){$('tgStatus').textContent=t;}
+function tgSave(){
+  TG_TOKEN=$('tgToken').value.trim();TG_CHAT=$('tgChat').value.trim();TG_ON=$('tgOn').checked;
+  localStorage.setItem('tg_token',TG_TOKEN);localStorage.setItem('tg_chat',TG_CHAT);localStorage.setItem('tg_on',TG_ON?'1':'0');
+  tgMsg('✅ Saved'+(TG_ON?' — auto-send ON':' — auto-send OFF'));
+}
+$('tgOn').addEventListener('change',tgSave);
+async function tgSend(text){
+  if(!TG_TOKEN||!TG_CHAT){tgMsg('Add bot token + chat ID, then Save.');return false;}
+  try{
+    let r=await fetch('https://api.telegram.org/bot'+TG_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:TG_CHAT,text,parse_mode:'HTML',disable_web_page_preview:true})});
+    let j=await r.json(); if(!j.ok)throw new Error(j.description||('HTTP '+r.status));
+    return true;
+  }catch(e){log('❌ Telegram: '+e.message);tgMsg('❌ '+e.message);return false;}
+}
+async function tgFindChat(){
+  let t=$('tgToken').value.trim(); if(!t){tgMsg('Paste the bot token first.');return;}
+  try{
+    let r=await fetch('https://api.telegram.org/bot'+t+'/getUpdates'); let j=await r.json();
+    if(!j.ok)throw new Error(j.description||'bad token');
+    let u=(j.result||[]).map(x=>(x.message||x.channel_post||{}).chat).filter(Boolean).pop();
+    if(!u){tgMsg('No messages yet — send /start to your bot, then try again.');return;}
+    $('tgChat').value=u.id;tgMsg('✅ Found chat: '+(u.first_name||u.title||u.username||u.id)+' — now press Save');
+  }catch(e){tgMsg('❌ '+e.message);}
+}
+async function tgTest(){
+  tgSave();
+  let ok=await tgSend('✅ <b>QUANTUM X</b> connected. Signals will arrive here.');
+  if(ok)tgMsg('✅ Test sent — check Telegram');
+}
+function sigText(sym,r){
+  let tf=$('tfSel').options[$('tfSel').selectedIndex].text, d=sym.dec;
+  return (r.sig==='BUY'?'🟢':'🔴')+' <b>'+r.sig+' — '+esc(sym.name)+'</b> ('+tf+')\n'
+   +'Quantum: <b>'+r.score+'/100</b>\n'
+   +'Entry: <code>'+r.price.toFixed(d)+'</code>\n'
+   +'SL: <code>'+r.sl.toFixed(d)+'</code>\n'
+   +'TP1: <code>'+r.tp1.toFixed(d)+'</code>\n'
+   +'TP2: <code>'+r.tp2.toFixed(d)+'</code>\n'
+   +'RSI '+r.rsi.toFixed(1)+' • Supertrend '+r.st.dir+' • '+esc(r.sweep.replace(/[^\w ]/g,'').trim())+'\n'
+   +'🕒 '+new Date().toLocaleString('en-GB',{timeZone:'Asia/Muscat'})+'\n'
+   +'<i>Source: Deriv live candles. Not financial advice.</i>';
+}
+// Fires only when a symbol flips into BUY/SELL. First reading per symbol after page load is a baseline (no alert).
+function checkAlert(sym,r){
+  let prev=lastSig[sym.id]; lastSig[sym.id]=r.sig;
+  if(prev===undefined||!TG_ON||r.sig==='WAIT'||r.sig===prev)return;
+  let k=sym.id+r.sig,now=Date.now();
+  if(lastSentAt[k]&&now-lastSentAt[k]<COOLDOWN)return;
+  lastSentAt[k]=now;
+  tgSend(sigText(sym,r)).then(ok=>{if(ok)log('✈️ Telegram sent: '+r.sig+' '+sym.name);});
+}
+async function tgSendAll(){
+  let list=SYMBOLS.filter(s=>store[s.id]&&store[s.id].sig!=='WAIT');
+  if(!list.length){tgMsg('No active BUY/SELL signals right now.');return;}
+  tgSave();let n=0;
+  for(const s of list){if(await tgSend(sigText(s,store[s.id])))n++;await new Promise(r=>setTimeout(r,400));}
+  tgMsg('✅ Sent '+n+' signal'+(n===1?'':'s'));
+}
+$('tgToken').value=TG_TOKEN;$('tgChat').value=TG_CHAT;$('tgOn').checked=TG_ON;
 
 // ===== QUANTUM ENGINE — runs ONLY on Deriv candles =====
 function ema(d,p){let k=2/(p+1),e=d[0];for(let i=1;i<d.length;i++)e=d[i]*k+e*(1-k);return e;}
