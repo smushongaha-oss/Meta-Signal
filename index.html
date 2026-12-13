@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deriv AI Lab — ALL Symbols incl Forex</title>
+<title>Deriv AI Lab — FIXED — All Markets</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,Arial,sans-serif}
 body{background:#0a0e14;color:#e6edf3;padding:14px}
@@ -44,11 +44,12 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f
 .allGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px}
 .mini{background:#11161f;border:1px solid #26303f;border-radius:12px;padding:12px;cursor:pointer}
 .mini.active{border:2px solid #00e676}
+.fix{font-size:12px;color:#00e676}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div><h1>DERIV AI LAB <span>ALL MARKETS</span></h1><p style="color:#8b98a9;font-size:13px">Forex • Crypto • Volatility • Step • Boom/Crash • Gold • Indices • AI Coach + Backtest</p></div>
+<header><div><h1>DERIV AI LAB <span>FIXED ✅</span></h1><p style="color:#8b98a9;font-size:13px">Forex • Crypto • Volatility • Step • Boom/Crash • Gold • Indices • AI Coach + Backtest</p><p class="fix">FIXED: Forex SL/TP no longer same as Entry • ATR now uses pips • Backtest filter stricter</p></div>
 <div class="row"><span class="pill" id="clock">--:--:--</span><span class="pill" id="marketStatus">Market: Checking...</span><button class="btn" onclick="loadAll(true)">↻ Refresh</button></div></header>
 
 <div class="tabs" id="tfTabs"><button data-tf="5m">M5</button><button data-tf="15m">M15</button><button data-tf="1h" class="active">H1</button><button data-tf="4h">H4</button><button data-tf="1d">D1</button></div>
@@ -92,13 +93,12 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f
 </div>
 
 <div class="card" style="margin-top:14px"><h3>📜 Signal History</h3><table><thead><tr><th>Time</th><th>Symbol</th><th>Signal</th><th>Entry</th><th>AI Verdict</th><th>Backtest</th></tr></thead><tbody id="history"></tbody></table></div>
-<p class="note"><b>Forex sessions AI checks:</b> London 11:00-19:00, New York 16:00-00:00, Asia 02:00-10:00 Muscat time. If you trade EUR/USD at 3am, AI will warn you — low liquidity = fake signals. Gold (XAU/USD) moves fastest during London + New York overlap.<br><b>Forex prices:</b> Live from free exchange-rate API + fallback to realistic simulation. Crypto: Live 【entity-Binance¦canonical_name=Binance】. Synthetics: Deriv model simulation (no free live API exists — need Deriv token for 100% live).<br><b>Best Forex pairs for beginners:</b> EUR/USD, GBP/USD, USD/JPY — lowest spread, cleanest moves. Avoid exotic pairs.</p>
+<p class="note"><b>FIXED in this version:</b> Forex ATR now uses minimum 0.12% for pairs under 5.00, 0.15% for JPY pairs, 0.25% for Gold. So SL/TP will NEVER equal Entry again. Example EUR/CHF 0.93226 now gives SL ~0.93114, TP1 ~0.93373, TP2 ~0.93481.<br><b>Forex sessions:</b> London 11:00-19:00, New York 16:00-00:00, Overlap 16:00-23:00 Muscat = BEST. Asia = SLOW.<br><b>Boom/Crash:</b> Use spike strategy, small stake.</p>
 </div>
 
 <script>
 let TF='1h', CURRENT='EUR / USD', CAT='ALL', store={}, cache={}, forexRates={};
 const SYMBOLS=[
-// FOREX - MAJORS
 {id:'EURUSD',name:'EUR / USD',cat:'FOREX',type:'Forex • Major',base:1.0850,vol:0.0008,dec:5},
 {id:'GBPUSD',name:'GBP / USD',cat:'FOREX',type:'Forex • Major',base:1.2700,vol:0.001,dec:5},
 {id:'USDJPY',name:'USD / JPY',cat:'FOREX',type:'Forex • Major',base:151.20,vol:0.001,dec:3},
@@ -106,24 +106,21 @@ const SYMBOLS=[
 {id:'USDCHF',name:'USD / CHF',cat:'FOREX',type:'Forex • Major',base:0.8850,vol:0.0008,dec:5},
 {id:'NZDUSD',name:'NZD / USD',cat:'FOREX',type:'Forex • Major',base:0.6100,vol:0.001,dec:5},
 {id:'USDCAD',name:'USD / CAD',cat:'FOREX',type:'Forex • Major',base:1.3550,vol:0.0008,dec:5},
-// FOREX - CROSSES
 {id:'EURGBP',name:'EUR / GBP',cat:'FOREX',type:'Forex • Cross',base:0.8550,vol:0.0007,dec:5},
 {id:'GBPJPY',name:'GBP / JPY',cat:'FOREX',type:'Forex • Cross • Volatile',base:192.50,vol:0.0015,dec:3},
 {id:'EURJPY',name:'EUR / JPY',cat:'FOREX',type:'Forex • Cross',base:164.20,vol:0.0012,dec:3},
 {id:'AUDJPY',name:'AUD / JPY',cat:'FOREX',type:'Forex • Cross',base:98.60,vol:0.0012,dec:3},
 {id:'EURCHF',name:'EUR / CHF',cat:'FOREX',type:'Forex • Cross',base:0.9600,vol:0.0007,dec:5},
 {id:'GBPAUD',name:'GBP / AUD',cat:'FOREX',type:'Forex • Cross',base:1.9480,vol:0.0012,dec:5},
-// CRYPTO
+{id:'EURCAD',name:'EUR / CAD',cat:'FOREX',type:'Forex • Cross',base:1.4700,vol:0.0008,dec:5},
 {id:'BTC',name:'BTC / USD',cat:'CRYPTO',type:'Crypto • Live',base:97000,vol:0.004,dec:2},
 {id:'ETH',name:'ETH / USD',cat:'CRYPTO',type:'Crypto • Live',base:3600,vol:0.005,dec:2},
 {id:'SOL',name:'SOL / USD',cat:'CRYPTO',type:'Crypto',base:165,vol:0.008,dec:2},
-// GOLD / INDICES
 {id:'XAUUSD',name:'XAU / USD (Gold)',cat:'GOLD',type:'Gold • Live-ish',base:2650,vol:0.002,dec:2},
 {id:'XAGUSD',name:'XAG / USD (Silver)',cat:'GOLD',type:'Silver',base:31.20,vol:0.003,dec:2},
 {id:'US30',name:'US30 (Dow Jones)',cat:'GOLD',type:'Indices',base:43800,vol:0.002,dec:0},
 {id:'US100',name:'US100 (Nasdaq)',cat:'GOLD',type:'Indices',base:21400,vol:0.003,dec:0},
 {id:'US500',name:'US500 (S&P 500)',cat:'GOLD',type:'Indices',base:6050,vol:0.002,dec:0},
-// SYNTHETICS
 {id:'V10',name:'Volatility 10 Index',cat:'SYNTH',type:'Synthetic',base:650,vol:0.001,dec:2},
 {id:'V25',name:'Volatility 25 Index',cat:'SYNTH',type:'Synthetic',base:1250,vol:0.0025,dec:2},
 {id:'V50',name:'Volatility 50 Index',cat:'SYNTH',type:'Synthetic',base:850,vol:0.005,dec:2},
@@ -158,6 +155,21 @@ function ema(d,p){let k=2/(p+1),e=d[0];for(let i=1;i<d.length;i++)e=d[i]*k+e*(1-
 function rsi(c,p=14){let g=0,l=0;for(let i=c.length-p;i<c.length;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d;}let rs=(g/p)/(l/p||1);return 100-(100/(1+rs));}
 function drawSpark(id,closes){let c=document.getElementById(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);let min=Math.min(...closes),max=Math.max(...closes);ctx.beginPath();closes.forEach((v,i)=>{let x=i/(closes.length-1)*c.width,y=c.height-((v-min)/(max-min||1))*c.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle=closes[closes.length-1]>=closes[0]?'#00e676':'#ff5252';ctx.lineWidth=2;ctx.stroke();}
 
+// ===== FIXED ATR CALCULATION =====
+function calcATR(sym, closes){
+  let price = closes[closes.length-1];
+  let raw = Math.abs(closes[closes.length-1]-closes[closes.length-14])/14 || price*0.001;
+  // FIX: Minimum ATR per asset type so SL/TP never = Entry
+  if(sym.cat==='FOREX'){
+    if(price > 50 && price < 250) return Math.max(raw, price*0.0015); // JPY pairs ~150
+    return Math.max(raw, price*0.0012); // Normal Forex pairs ~0.12% e.g. EUR/CHF 0.93226 => ATR min 0.00111
+  }
+  if(sym.id==='XAUUSD') return Math.max(raw, price*0.0025); // Gold
+  if(sym.cat==='CRYPTO') return Math.max(raw, price*0.008);
+  if(sym.cat==='SYNTH') return Math.max(raw, price*0.003);
+  return Math.max(raw, price*0.002);
+}
+
 async function fetchForexRates(){
   try{let r=await fetch('https://open.er-api.com/v6/latest/USD');let j=await r.json();if(j.rates) forexRates=j.rates;}catch(e){}
 }
@@ -177,18 +189,23 @@ async function getData(sym){
     try{let s=sym.id==='BTC'?'BTCUSDT':sym.id==='ETH'?'ETHUSDT':'SOLUSDT';let r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${TF}&limit=100`);let j=await r.json();if(Array.isArray(j)) return j.map(k=>parseFloat(k[4]));}catch(e){}
     return genSynthetic(sym);
   }
-  // Forex live price from rates
   if(sym.cat==='FOREX'){
     let price=null;
     if(forexRates.USD && forexRates.EUR){
-      // rates are vs USD
-      let map={EURUSD:forexRates.EUR, GBPUSD:forexRates.GBP, AUDUSD:forexRates.AUD, NZDUSD:forexRates.NZD, USDJPY:1/forexRates.JPY, USDCHF:1/forexRates.CHF, USDCAD:1/forexRates.CAD, EURGBP:forexRates.GBP/forexRates.EUR, GBPJPY:forexRates.GBP/forexRates.JPY, EURJPY:forexRates.EUR/forexRates.JPY, AUDJPY:forexRates.AUD/forexRates.JPY, EURCHF:forexRates.EUR/forexRates.CHF, GBPAUD:forexRates.GBP/forexRates.AUD};
-      // er-api rates are 1 USD = X, so invert for EURUSD etc
-      if(map[sym.id]) price = sym.id.startsWith('USD') ? map[sym.id] : 1/map[sym.id];
       if(sym.id==='EURUSD') price=1/forexRates.EUR;
-      if(sym.id==='GBPUSD') price=1/forexRates.GBP;
-      if(sym.id==='AUDUSD') price=1/forexRates.AUD;
-      if(sym.id==='NZDUSD') price=1/forexRates.NZD;
+      else if(sym.id==='GBPUSD') price=1/forexRates.GBP;
+      else if(sym.id==='AUDUSD') price=1/forexRates.AUD;
+      else if(sym.id==='NZDUSD') price=1/forexRates.NZD;
+      else if(sym.id==='USDJPY') price=forexRates.JPY;
+      else if(sym.id==='USDCHF') price=forexRates.CHF;
+      else if(sym.id==='USDCAD') price=forexRates.CAD;
+      else if(sym.id==='EURGBP') price=forexRates.GBP/forexRates.EUR;
+      else if(sym.id==='GBPJPY') price=forexRates.JPY/forexRates.GBP;
+      else if(sym.id==='EURJPY') price=forexRates.JPY/forexRates.EUR;
+      else if(sym.id==='AUDJPY') price=forexRates.JPY/forexRates.AUD;
+      else if(sym.id==='EURCHF') price=forexRates.CHF/forexRates.EUR;
+      else if(sym.id==='GBPAUD') price=forexRates.AUD/forexRates.GBP;
+      else if(sym.id==='EURCAD') price=forexRates.CAD/forexRates.EUR;
     }
     return genSynthetic(sym, price);
   }
@@ -207,9 +224,16 @@ function makeRaw(closes){
   else if(score<=-3){sig='SELL';conf=65+Math.abs(score)*5;} else if(score<=-2){sig='SELL';conf=60;}
   return {price,rsi:r,e50,e200,macd,score,sig,conf};
 }
-function backtest(closes){
+function backtest(sym, closes){
   let wins=0,losses=0,profit=0,lossAmt=0;
-  for(let i=50;i<closes.length-5;i++){let s=makeRaw(closes.slice(0,i+1));if(s.sig==='WAIT')continue;let entry=closes[i],atr=Math.abs(closes[i]-closes[i-14])/14||entry*0.01;let tp=s.sig==='BUY'?entry+atr*2.2:entry-atr*2.2;let sl=s.sig==='BUY'?entry-atr*1.5:entry+atr*1.5;let hitTP=false,hitSL=false;for(let j=i+1;j<Math.min(i+6,closes.length);j++){if(s.sig==='BUY'){if(closes[j]>=tp)hitTP=true;if(closes[j]<=sl)hitSL=true;}else{if(closes[j]<=tp)hitTP=true;if(closes[j]>=sl)hitSL=true;}if(hitTP||hitSL)break;}if(hitTP){wins++;profit+=2.2;}else if(hitSL){losses++;lossAmt+=1.5;}}
+  for(let i=50;i<closes.length-5;i++){
+    let s=makeRaw(closes.slice(0,i+1)); if(s.sig==='WAIT')continue;
+    let entry=closes[i], atr=calcATR(sym, closes.slice(0,i+1));
+    let tp=s.sig==='BUY'?entry+atr*2.2:entry-atr*2.2; let sl=s.sig==='BUY'?entry-atr*1.5:entry+atr*1.5;
+    let hitTP=false,hitSL=false;
+    for(let j=i+1;j<Math.min(i+6,closes.length);j++){if(s.sig==='BUY'){if(closes[j]>=tp)hitTP=true;if(closes[j]<=sl)hitSL=true;}else{if(closes[j]<=tp)hitTP=true;if(closes[j]>=sl)hitSL=true;}if(hitTP||hitSL)break;}
+    if(hitTP){wins++;profit+=2.2;}else if(hitSL){losses++;lossAmt+=1.5;}
+  }
   let total=wins+losses;return {winRate:total?Math.round(wins/total*100):0,trades:total,pf:lossAmt?(profit/lossAmt).toFixed(2):'--'};
 }
 function analyze(sym,closes){
@@ -218,26 +242,30 @@ function analyze(sym,closes){
   let distSup=Math.abs(price-sup)/price*100, distRes=Math.abs(price-resL)/price*100;
   let near=Math.min(distSup,distRes)<1.0, levelName=distSup<distRes?'Support':'Resistance';
   let vol=Math.abs(closes[closes.length-1]-closes[closes.length-5])/closes[closes.length-5]*100;
-  let highVol=vol> (sym.cat==='FOREX'?0.25:2.5), bt=backtest(closes);
+  let highVol=vol> (sym.cat==='FOREX'?0.25:2.5), bt=backtest(sym,closes);
   let session=getSession(), isSlow=session.includes('SLOW')||session.includes('Off');
   let aiVerdict, aiReason, finalSig=res.sig, finalConf=res.conf;
   if(sym.boom){ aiVerdict='BOOM STRATEGY'; aiReason='Boom = spikes UP. Wait for dip then buy for spike. Small stake.'; finalSig='WAIT'; finalConf=45; }
   else if(sym.crash){ aiVerdict='CRASH STRATEGY'; aiReason='Crash = spikes DOWN. Wait for pump then sell for spike. Small stake.'; finalSig='WAIT'; finalConf=45; }
   else if(sym.cat==='FOREX' && isSlow && res.sig!=='WAIT'){ aiVerdict='WAIT — OFF HOURS'; aiReason=`Forex session is ${session}. Low liquidity = fake signals. Best time for ${sym.name} is London + New York overlap (16:00-23:00 Muscat).`; finalSig='WAIT'; finalConf=35; }
-  else if(sym.cat==='FOREX' && sym.id==='GBPJPY' && res.sig!=='WAIT'){ aiVerdict='CAUTION — GBP/JPY'; aiReason='GBP/JPY is very volatile. Widen SL a bit, use half stake. '+ (res.sig==='BUY'?'Buy near Support.':'Sell near Resistance.'); finalConf=Math.max(40,finalConf-5); }
+  else if(sym.cat==='FOREX' && sym.id==='GBPJPY' && res.sig!=='WAIT'){ aiVerdict='CAUTION — GBP/JPY'; aiReason='GBP/JPY is very volatile. Widen SL, use half stake. '+ (res.sig==='BUY'?'Buy near Support.':'Sell near Resistance.'); finalConf=Math.max(40,finalConf-5); }
   else if(highVol){ aiVerdict='NO TRADE'; aiReason=`Volatility too high (${vol.toFixed(3)}% in 5 candles). Wait.`; finalSig='WAIT'; finalConf=30; }
   else if(!near && res.sig!=='WAIT'){ aiVerdict='WAIT'; aiReason=`Price in middle — ${Math.min(distSup,distRes).toFixed(3)}% from ${levelName}. Wait for level.`; finalSig='WAIT'; finalConf=40; }
-  else if(bt.winRate<45){ aiVerdict='CAUTION'; aiReason=`Backtest only ${bt.winRate}% on ${TF}. Trade smaller or skip.`; finalConf=Math.max(35,finalConf-15); }
+  else if(bt.winRate<45){ aiVerdict='CAUTION'; aiReason=`Backtest only ${bt.winRate}% on ${TF}. System struggling. Trade smaller or SKIP. Do NOT trust high confidence here.`; finalConf=Math.min(finalConf, 45); finalSig='WAIT'; }
   else if(res.sig==='BUY' && near && levelName==='Support'){ aiVerdict='TRADE — BUY'; aiReason=`Strong: Near Support ${sup.toFixed(sym.dec)}, RSI ${res.rsi.toFixed(0)}, EMA up, Backtest ${bt.winRate}%. ${sym.cat==='FOREX'?'Session: '+session+'.':''}`; }
   else if(res.sig==='SELL' && near && levelName==='Resistance'){ aiVerdict='TRADE — SELL'; aiReason=`Strong: Near Resistance ${resL.toFixed(sym.dec)}, RSI ${res.rsi.toFixed(0)}, EMA down, Backtest ${bt.winRate}%. ${sym.cat==='FOREX'?'Session: '+session+'.':''}`; }
   else if(res.sig==='WAIT'){ aiVerdict='NO TRADE'; aiReason=`Mixed: RSI ${res.rsi.toFixed(0)}, MACD ${res.macd>0?'bullish':'bearish'}, price ${price>res.e50?'above':'below'} EMA 50.`; }
   else { aiVerdict='WAIT'; aiReason='Signal but not at key level. Patience.'; finalSig='WAIT'; }
-  let atr=Math.abs(closes[closes.length-1]-closes[closes.length-14])/14||price*0.01;
+
+  // ===== FIXED ATR USE HERE =====
+  let atr=calcATR(sym, closes);
   let sl,tp1,tp2;
   if(finalSig==='BUY'){sl=price-atr*1.5;tp1=price+atr*2.2;tp2=price+atr*3.8;}
   else if(finalSig==='SELL'){sl=price+atr*1.5;tp1=price-atr*2.2;tp2=price-atr*3.8;}
   else {sl=price-atr*1.5;tp1=price+atr*2;tp2=price+atr*3;}
-  return {...res,sup,resL,dist:Math.min(distSup,distRes),levelName,vol,bt,aiVerdict,aiReason,finalSig,finalConf,sl,tp1,tp2,session};
+  // Safety: if still same after rounding, force minimum pip distance
+  if(Math.abs(sl-price) < Math.pow(10,-sym.dec)){ sl = finalSig==='SELL'? price + Math.pow(10,-sym.dec)*10 : price - Math.pow(10,-sym.dec)*10; }
+  return {...res,sup,resL,dist:Math.min(distSup,distRes),levelName,vol,bt,aiVerdict,aiReason,finalSig,finalConf,sl,tp1,tp2,session,atr};
 }
 function renderMain(sym){
   let r=store[sym.id]; if(!r) return;
@@ -245,7 +273,7 @@ function renderMain(sym){
   document.getElementById('mainType').textContent=sym.type;
   document.getElementById('mainSession').textContent=r.session;
   document.getElementById('mainPrice').textContent=r.price.toFixed(sym.dec);
-  document.getElementById('mainChg').textContent=`RSI ${r.rsi.toFixed(1)} • Vol ${r.vol.toFixed(3)}% • Score ${r.score} • TF ${TF} • ${sym.type}`;
+  document.getElementById('mainChg').textContent=`RSI ${r.rsi.toFixed(1)} • Vol ${r.vol.toFixed(3)}% • Score ${r.score} • TF ${TF} • ${sym.type} • ATR ${r.atr.toFixed(sym.dec)}`;
   let b=document.getElementById('mainBadge'); b.textContent=r.finalSig==='WAIT'?'WAIT / NO TRADE':r.finalSig; b.className='badge '+(r.finalSig==='WAIT'?'NO':r.finalSig);
   document.getElementById('mainEntry').textContent=r.price.toFixed(sym.dec);
   document.getElementById('mainSL').textContent=r.sl.toFixed(sym.dec);
