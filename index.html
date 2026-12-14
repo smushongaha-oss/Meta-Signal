@@ -13,11 +13,14 @@ header{margin-bottom:10px}
 .live{color:#00e676}.off{color:#ff5252}.warn{color:#ffb300}
 .tokenBox{background:#1a1505;border:1px solid #ffb300;border-radius:14px;padding:14px;margin:12px 0}
 .tokenBox input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffb300;background:#05070c;color:#fff;margin:6px 0;font-family:monospace}
+.tgBox{background:#08131f;border:1px solid #2aa3ef;border-radius:14px;padding:14px;margin:12px 0}
+.tgBox input[type=text],.tgBox input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid #2aa3ef;background:#05070c;color:#fff;margin:6px 0;font-family:monospace}
+.tgBox label{font-size:13px;color:#c8d2de;display:flex;align-items:center;gap:6px;cursor:pointer}
 .debug{background:#05070c;border:1px solid #26303f;border-radius:10px;padding:10px;font-size:12px;line-height:1.7;margin-top:10px;font-family:monospace;max-height:140px;overflow:auto}
 .cat{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .cat button{background:#11161f;color:#c8d2de;border:1px solid #26303f;padding:8px 14px;border-radius:999px;cursor:pointer}
 .cat button.active{background:#00e676;color:#000;font-weight:800}
-.syms{display:flex;gap:6px;flex-wrap:wrap;max-height:110px;overflow:auto}
+.syms{display:flex;gap:6px;flex-wrap:wrap;max-height:130px;overflow:auto}
 .syms button{background:#11161f;color:#c8d2de;border:1px solid #26303f;padding:7px 11px;border-radius:10px;cursor:pointer;font-size:12px}
 .syms button.active{background:#fff;color:#000;font-weight:800}
 .grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
@@ -39,20 +42,16 @@ canvas{width:100%;height:95px;background:#05070c;border-radius:10px;margin-top:1
 .btn{background:#00e676;border:0;padding:11px 18px;border-radius:999px;font-weight:800;cursor:pointer}
 .btn2{background:#161d27;color:#fff;border:1px solid #26303f;padding:9px 14px;border-radius:999px;cursor:pointer}
 .btnWarn{background:#ffb300;border:0;padding:11px 16px;border-radius:999px;font-weight:800;cursor:pointer;color:#000}
-table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:9px;border-bottom:1px solid #26303f;text-align:left}
 input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f;background:#05070c;color:#fff;margin:6px 0 12px}
 .mini{background:#0f141c;border:1px solid #26303f;border-radius:12px;padding:11px;cursor:pointer}
 .mini.active{border:2px solid #00e676}
-.allGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;margin-top:10px}
-.tgBox{background:#08131f;border:1px solid #2aa3ef;border-radius:14px;padding:14px;margin:12px 0}
-.tgBox input[type=text],.tgBox input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid #2aa3ef;background:#05070c;color:#fff;margin:6px 0;font-family:monospace}
-.tgBox label{font-size:13px;color:#c8d2de;display:flex;align-items:center;gap:6px;cursor:pointer}
+.allGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;margin-top:10px;max-height:620px;overflow:auto}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header><div><h1>QUANTUM X <span>DERIV WEBSOCKET ONLY</span></h1><p style="font-size:12px;color:#8b98a9">No fake data. No Binance. If Deriv is not connected, no signal is shown.</p></div>
-<div><span class="pill" id="wsStatus">● Not connected</span> <span class="pill" id="clock">--:--</span></div></header>
+<div><span class="pill" id="wsStatus">● Not connected</span> <span class="pill" id="clock">--:--</span> <span class="pill" id="scanInfo">Symbols: 0</span></div></header>
 
 <div class="tokenBox">
 <b style="color:#ffb300">🔌 Deriv connection</b>
@@ -84,15 +83,16 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f
 </div>
 </div>
 
-<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
-<label style="font-size:13px;color:#8b98a9;align-self:center">Timeframe:</label>
-<select id="tfSel" style="width:110px;margin:0;padding:8px"><option value="60">M1</option><option value="300">M5</option><option value="900">M15</option><option value="3600" selected>H1</option><option value="14400">H4</option></select>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center">
+<label style="font-size:13px;color:#8b98a9">Timeframe:</label>
+<select id="tfSel" style="width:110px;margin:0;padding:8px">
+<option value="60">M1</option><option value="120">M2</option><option value="180">M3</option><option value="300">M5</option><option value="600">M10</option><option value="900">M15</option><option value="1800">M30</option><option value="3600" selected>H1</option><option value="7200">H2</option><option value="14400">H4</option><option value="28800">H8</option><option value="86400">D1</option>
+</select>
 <button class="btn2" style="width:auto" onclick="reconnect()">↻ Reconnect Deriv</button>
+<input id="symSearch" type="text" placeholder="🔍 Search symbol..." style="width:200px;margin:0;padding:8px" oninput="renderAll()">
 </div>
 
-<div class="cat" id="catTabs">
-<button data-cat="ALL" class="active">All</button><button data-cat="FOREX">💱 Forex</button><button data-cat="SYNTH">🎲 Volatility / Synthetic</button><button data-cat="CRYPTO">₿ Crypto</button><button data-cat="GOLD">🥇 Gold</button>
-</div>
+<div class="cat" id="catTabs"><button data-cat="ALL" class="active">All</button></div>
 <div class="syms" id="symTabs"></div>
 
 <div class="grid">
@@ -114,55 +114,34 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f
 <div class="ai" id="mainAI">🤖 QUANTUM AI: Connect to Deriv WebSocket above. No connection = no signal. I will not fake it.</div>
 </div>
 <div>
-<div class="card"><h3>⚡ Quantum Scan — Deriv Live Only</h3><p style="font-size:12px;color:#8b98a9">Only symbols with real Deriv data appear here.</p><div class="allGrid" id="allGrid"><p style="font-size:12px;color:#8b98a9">Waiting for Deriv...</p></div></div>
+<div class="card"><h3>⚡ Quantum Scan — Deriv Live Only</h3><p style="font-size:12px;color:#8b98a9">All Deriv symbols, ranked by signal strength. Only symbols with real Deriv data appear here.</p><div class="allGrid" id="allGrid"><p style="font-size:12px;color:#8b98a9">Waiting for Deriv...</p></div></div>
 <div class="card" style="margin-top:14px"><h3>⚖️ Quantum Risk</h3><label>Balance ($)</label><input id="bal" type="number" value="100"><label>Risk %</label><input id="riskPct" type="number" value="1"><div id="calcOut" style="background:#05070c;padding:12px;border-radius:10px;font-size:13px;line-height:1.7">...</div></div>
 </div>
 </div>
 </div>
 
 <script>
-// ===== CONFIG — Deriv NEW API (developers.deriv.com). Legacy ws.derivws.com/app_id=1089 is no longer used. =====
+// ===== CONFIG — Deriv NEW API (developers.deriv.com) =====
 const PUBLIC_WS='wss://api.derivws.com/trading/v1/options/ws/public';
 const API_BASE='https://api.derivws.com';
 
 let CURRENT='Volatility 75 Index', CAT='ALL', GRAN=3600;
+let SYMBOLS=[], BY={}, built=false;
 let store={}, closesMap={}, ticksMap={};
-let ws=null, authWs=null, pingT=null, refreshT=null, retryT=null, retry=0, gen=0;
-let reqSeq=1, reqMap={}, avail=null, authed=false;
+let ws=null, authWs=null, pingT=null, refreshT=null, retryT=null, qT=null, rT=null, retry=0, gen=0;
+let reqSeq=1, reqMap={}, authed=false, queue=[], tickSub=null, errSeen={};
 let TOKEN=(localStorage.getItem('deriv_pat')||'').trim(), APPID=(localStorage.getItem('deriv_appid')||'').trim();
 
-// alt = fallback names if the primary id isn't in Deriv's active_symbols list
-const SYMBOLS=[
-{id:'EURUSD',deriv:'frxEURUSD',name:'EUR / USD',cat:'FOREX',dec:5},
-{id:'GBPUSD',deriv:'frxGBPUSD',name:'GBP / USD',cat:'FOREX',dec:5},
-{id:'USDJPY',deriv:'frxUSDJPY',name:'USD / JPY',cat:'FOREX',dec:3},
-{id:'AUDUSD',deriv:'frxAUDUSD',name:'AUD / USD',cat:'FOREX',dec:5},
-{id:'USDCHF',deriv:'frxUSDCHF',name:'USD / CHF',cat:'FOREX',dec:5},
-{id:'EURCHF',deriv:'frxEURCHF',name:'EUR / CHF',cat:'FOREX',dec:5},
-{id:'GBPJPY',deriv:'frxGBPJPY',name:'GBP / JPY',cat:'FOREX',dec:3},
-{id:'USDCAD',deriv:'frxUSDCAD',name:'USD / CAD',cat:'FOREX',dec:5},
-{id:'XAUUSD',deriv:'frxXAUUSD',name:'XAU / USD (Gold)',cat:'GOLD',dec:2},
-{id:'BTCUSD',deriv:'cryBTCUSD',name:'BTC / USD',cat:'CRYPTO',dec:2},
-{id:'ETHUSD',deriv:'cryETHUSD',name:'ETH / USD',cat:'CRYPTO',dec:2},
-{id:'R_10',deriv:'R_10',alt:['1HZ10V'],name:'Volatility 10 Index',cat:'SYNTH',dec:2},
-{id:'R_25',deriv:'R_25',alt:['1HZ25V'],name:'Volatility 25 Index',cat:'SYNTH',dec:2},
-{id:'R_50',deriv:'R_50',alt:['1HZ50V'],name:'Volatility 50 Index',cat:'SYNTH',dec:2},
-{id:'R_75',deriv:'R_75',alt:['1HZ75V'],name:'Volatility 75 Index',cat:'SYNTH',dec:2},
-{id:'R_100',deriv:'R_100',alt:['1HZ100V'],name:'Volatility 100 Index',cat:'SYNTH',dec:2},
-{id:'R_150',deriv:'R_150',alt:['1HZ150V'],name:'Volatility 150 Index',cat:'SYNTH',dec:2},
-{id:'STPRNG',deriv:'stpRNG',alt:['STPRNG'],name:'Step Index',cat:'SYNTH',dec:2,step:true},
-{id:'BOOM1000',deriv:'BOOM1000',name:'Boom 1000 Index',cat:'SYNTH',dec:2,boom:true},
-{id:'CRASH1000',deriv:'CRASH1000',name:'Crash 1000 Index',cat:'SYNTH',dec:2,crash:true},
-{id:'BOOM500',deriv:'BOOM500',name:'Boom 500 Index',cat:'SYNTH',dec:2,boom:true},
-{id:'CRASH500',deriv:'CRASH500',name:'Crash 500 Index',cat:'SYNTH',dec:2,crash:true},
-{id:'RB100',deriv:'RB100',name:'Range Break 100',cat:'SYNTH',dec:2},
-{id:'RB200',deriv:'RB200',name:'Range Break 200',cat:'SYNTH',dec:2},
-{id:'JUMP10',deriv:'JD10',name:'Jump 10 Index',cat:'SYNTH',dec:2,jump:true},
-{id:'JUMP25',deriv:'JD25',name:'Jump 25 Index',cat:'SYNTH',dec:2,jump:true},
-{id:'JUMP50',deriv:'JD50',name:'Jump 50 Index',cat:'SYNTH',dec:2,jump:true},
-{id:'JUMP75',deriv:'JD75',name:'Jump 75 Index',cat:'SYNTH',dec:2,jump:true},
-{id:'JUMP100',deriv:'JD100',name:'Jump 100 Index',cat:'SYNTH',dec:2,jump:true},
-];
+// Used only if Deriv's active_symbols list can't be read
+const DEFAULTS=[
+['frxEURUSD','EUR / USD','FOREX'],['frxGBPUSD','GBP / USD','FOREX'],['frxUSDJPY','USD / JPY','FOREX'],['frxAUDUSD','AUD / USD','FOREX'],
+['frxUSDCHF','USD / CHF','FOREX'],['frxGBPJPY','GBP / JPY','FOREX'],['frxUSDCAD','USD / CAD','FOREX'],['frxXAUUSD','Gold / USD','COMMODITIES'],
+['cryBTCUSD','BTC / USD','CRYPTO'],['cryETHUSD','ETH / USD','CRYPTO'],
+['R_10','Volatility 10 Index','SYNTH'],['R_25','Volatility 25 Index','SYNTH'],['R_50','Volatility 50 Index','SYNTH'],['R_75','Volatility 75 Index','SYNTH'],['R_100','Volatility 100 Index','SYNTH'],
+['1HZ10V','Volatility 10 (1s) Index','SYNTH'],['1HZ25V','Volatility 25 (1s) Index','SYNTH'],['1HZ50V','Volatility 50 (1s) Index','SYNTH'],['1HZ75V','Volatility 75 (1s) Index','SYNTH'],['1HZ100V','Volatility 100 (1s) Index','SYNTH'],
+['BOOM1000','Boom 1000 Index','SYNTH'],['CRASH1000','Crash 1000 Index','SYNTH'],['BOOM500','Boom 500 Index','SYNTH'],['CRASH500','Crash 500 Index','SYNTH']];
+const CATMAP={forex:'FOREX',synthetic_index:'SYNTH',cryptocurrency:'CRYPTO',commodities:'COMMODITIES',indices:'INDICES',stocks:'STOCKS',basket_index:'BASKET'};
+const CATLABEL={FOREX:'💱 Forex',SYNTH:'🎲 Synthetic',CRYPTO:'₿ Crypto',COMMODITIES:'🥇 Commodities',INDICES:'📈 Indices',STOCKS:'🏢 Stocks',BASKET:'🧺 Baskets'};
 
 const $=id=>document.getElementById(id);
 if(TOKEN)$('tokenInput').value=TOKEN;
@@ -171,9 +150,25 @@ if(TOKEN)$('tokenStatus').textContent='✅ Token saved.';
 
 function log(m){let d=$('debugLog');d.innerHTML+='<br>'+new Date().toLocaleTimeString()+' — '+m;d.scrollTop=d.scrollHeight;}
 function setStatus(html){$('wsStatus').innerHTML=html;}
+const tfLabel=()=>$('tfSel').options[$('tfSel').selectedIndex].text;
 
-$('tfSel').onchange=e=>{GRAN=parseInt(e.target.value);fetchAll();};
-document.querySelectorAll('#catTabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#catTabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');CAT=b.dataset.cat;renderAll();});
+// Timeframe change: clear everything and rescan on the new granularity (no alerts on the switch)
+$('tfSel').onchange=e=>{
+  GRAN=parseInt(e.target.value);
+  queue=[];store={};closesMap={};errSeen={};
+  Object.keys(lastSig).forEach(k=>delete lastSig[k]);
+  log('Timeframe → '+tfLabel()+' — rescanning...');
+  renderAll();scanAll();
+};
+function bindCats(){
+  document.querySelectorAll('#catTabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#catTabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');CAT=b.dataset.cat;renderAll();});
+}
+function buildCats(){
+  let present=[];SYMBOLS.forEach(s=>{if(!present.includes(s.cat))present.push(s.cat);});
+  $('catTabs').innerHTML='<button data-cat="ALL"'+(CAT==='ALL'?' class="active"':'')+'>All</button>'+present.map(c=>`<button data-cat="${c}"${CAT===c?' class="active"':''}>${CATLABEL[c]||c.charAt(0)+c.slice(1).toLowerCase()}</button>`).join('');
+  bindCats();
+}
+bindCats();
 
 function usePublic(){connect();}
 function reconnect(){connect();if(TOKEN&&APPID)connectAuth();}
@@ -202,9 +197,9 @@ function send(obj,tag){
 }
 function connect(){
   gen++; let myGen=gen;
-  clearTimeout(retryT);clearInterval(pingT);clearInterval(refreshT);
+  clearTimeout(retryT);clearInterval(pingT);clearInterval(refreshT);clearInterval(qT);
   try{if(ws){ws.onclose=null;ws.onerror=null;ws.close();}}catch(e){}
-  store={};closesMap={};ticksMap={};reqMap={};avail=null;
+  store={};closesMap={};ticksMap={};reqMap={};queue=[];errSeen={};tickSub=null;SYMBOLS=[];BY={};built=false;
   renderAll();
   log('Connecting to Deriv public WebSocket...');
   log('URL: '+PUBLIC_WS);
@@ -218,7 +213,9 @@ function connect(){
     setStatus('● <span class="live">LIVE — Deriv Public</span>'+(authed?' <span class="live">+ Account ✅</span>':''));
     send({active_symbols:'brief'},{t:'as'});
     pingT=setInterval(()=>send({ping:1},{t:'ping'}),30000);
-    refreshT=setInterval(()=>fetchAll(),60000);
+    // throttled request pump: ~9 req/s so scanning 100+ symbols doesn't trip rate limits
+    qT=setInterval(()=>{let q=queue.shift();if(q)send(q.obj,q.tag);},110);
+    refreshT=setInterval(()=>{send({active_symbols:'brief'},{t:'as'});scanAll();},60000);
   };
   sock.onmessage=e=>{
     if(myGen!==gen)return;
@@ -226,32 +223,39 @@ function connect(){
     let rid=d.req_id!==undefined?d.req_id:(d.echo_req&&d.echo_req.req_id);
     let tag=reqMap[rid]||{};
     if(d.error){
-      log('Deriv error'+(tag.id?' ['+tag.id+']':'')+': '+(d.error.message||JSON.stringify(d.error)));
-      if(tag.t==='as'){onSymbols([]);}
+      let key=(tag.id||tag.t||'')+d.error.code;
+      if(!errSeen[key]){errSeen[key]=1;log('Deriv error'+(tag.id?' ['+tag.id+']':'')+': '+(d.error.message||JSON.stringify(d.error)));}
+      if(tag.t==='as'&&!built)onSymbols([]);
       return;
     }
     if(tag.t==='as'||d.msg_type==='active_symbols'){onSymbols(d.active_symbols||[]);return;}
     if(tag.t==='hist'||d.msg_type==='candles'){
-      let sym=SYMBOLS.find(s=>s.id===tag.id); if(!sym||!d.candles||d.candles.length<30)return;
+      if(tag.g!==GRAN)return;
+      let sym=BY[tag.id]; if(!sym||!d.candles||d.candles.length<30)return;
       let closes=d.candles.map(c=>Number(c.close));
+      let dec=sym.dec||2;
+      closes.slice(-20).forEach(c=>{let p=(String(c).split('.')[1]||'').length;if(p>dec)dec=Math.min(p,8);});
+      sym.dec=dec;
       closesMap[sym.id]=closes;
       store[sym.id]=quantumAnalyze(sym,closes,'DERIV LIVE');
       checkAlert(sym,store[sym.id]);
       renderAll();
-      let cur=SYMBOLS.find(s=>s.name===CURRENT); if(cur&&cur.id===sym.id)renderMain(cur);
+      if(sym.name===CURRENT)renderMain(sym);
       return;
     }
     if(tag.t==='tick'||d.msg_type==='tick'){
-      let sym=SYMBOLS.find(s=>s.id===tag.id); if(!sym||!d.tick)return;
+      let sym=BY[tag.id]; if(!sym||!d.tick)return;
+      if(sym.name!==CURRENT){ if(d.subscription&&d.subscription.id)send({forget:d.subscription.id},{t:'forget'}); return; }
+      if(d.subscription&&d.subscription.id)tickSub=d.subscription.id;
       ticksMap[sym.id]=d.tick.quote;
-      if(sym.name===CURRENT)$('liveTick').textContent=Number(d.tick.quote).toFixed(sym.dec);
+      $('liveTick').textContent=Number(d.tick.quote).toFixed(sym.dec||2);
       return;
     }
   };
   sock.onerror=()=>{ if(myGen===gen)log('⚠️ WebSocket error — check internet / VPN / ad-blocker.'); };
   sock.onclose=()=>{
     if(myGen!==gen)return;
-    clearInterval(pingT);clearInterval(refreshT);
+    clearInterval(pingT);clearInterval(refreshT);clearInterval(qT);
     setStatus('● <span class="off">Disconnected — retrying...</span>');
     let wait=Math.min(30000,2000*Math.pow(2,retry++));
     log('WebSocket closed. Reconnecting in '+Math.round(wait/1000)+'s...');
@@ -259,27 +263,50 @@ function connect(){
   };
 }
 
-// map our symbols to the names Deriv actually lists
+// ===== ALL DERIV SYMBOLS — built from Deriv's own active_symbols list =====
+const symId=s=>s.underlying_symbol||s.symbol||s.id;
+const isClosed=s=>s.exchange_is_open===0||s.exchange_is_open===false;
 function onSymbols(list){
-  let names={};
-  list.forEach(s=>{let n=s.underlying_symbol||s.symbol||s.id; if(n)names[String(n).toLowerCase()]=n;});
-  avail=Object.keys(names).length?names:null;
-  let ok=0,missing=[];
-  SYMBOLS.forEach(s=>{
-    if(!avail){s.api=s.deriv;ok++;return;}
-    let c=[s.deriv].concat(s.alt||[]).map(x=>x.toLowerCase()).find(x=>names[x]);
-    if(c){s.api=names[c];ok++;}else{s.api=null;missing.push(s.id);}
+  if(built){ // periodic refresh: only update open/closed flags
+    list.forEach(s=>{let x=BY[symId(s)];if(x)x.closed=isClosed(s);});
+    return;
+  }
+  built=true;
+  let names={},arr=[];
+  list.forEach(s=>{
+    let id=symId(s); if(!id||s.is_trading_suspended===1||s.is_trading_suspended===true)return;
+    let market=String(s.market||'other').toLowerCase();
+    let name=s.display_name||s.underlying_symbol_name||s.name||id;
+    if(names[name])name=name+' ('+id+')'; names[name]=1;
+    arr.push({id,api:id,name,market,cat:CATMAP[market]||market.toUpperCase(),dec:2,closed:isClosed(s),
+      boom:/^BOOM/i.test(id),crash:/^CRASH/i.test(id)});
   });
-  log('Symbols: '+(avail?Object.keys(names).length+' listed by Deriv':'list unavailable, using defaults')+' • '+ok+' usable'+(missing.length?' • skipped: '+missing.join(', '):''));
-  SYMBOLS.filter(s=>s.api).forEach((s,i)=>setTimeout(()=>send({ticks:s.api,subscribe:1},{t:'tick',id:s.id}),i*60));
-  fetchAll();
+  if(!arr.length){
+    log('⚠️ Could not read Deriv symbol list — using built-in list');
+    arr=DEFAULTS.map(d=>({id:d[0],api:d[0],name:d[1],market:d[2].toLowerCase(),cat:d[2],dec:2,closed:false,boom:/^BOOM/i.test(d[0]),crash:/^CRASH/i.test(d[0])}));
+  }
+  let order=Object.keys(CATLABEL);
+  arr.sort((a,b)=>(order.indexOf(a.cat)+1||99)-(order.indexOf(b.cat)+1||99)||a.name.localeCompare(b.name));
+  SYMBOLS=arr;BY={};arr.forEach(s=>BY[s.id]=s);
+  log('Symbols: '+arr.length+' from Deriv ('+[...new Set(arr.map(s=>s.cat))].join(', ')+')');
+  buildCats();
+  scanAll();
+  let cur=SYMBOLS.find(s=>s.name===CURRENT); if(cur)watchTick(cur);
 }
-function fetchAll(){
-  if(!ws||ws.readyState!==1){log('Cannot fetch — WebSocket not open yet');return;}
-  let tf=$('tfSel').options[$('tfSel').selectedIndex].text;
-  SYMBOLS.filter(s=>s.api).forEach((s,i)=>setTimeout(()=>send({ticks_history:s.api,end:'latest',count:250,style:'candles',granularity:GRAN},{t:'hist',id:s.id}),i*90));
-  log('Requesting '+tf+' candles...');
+// queue candle requests for every symbol (selected symbol first); skip if previous scan is still draining
+function scanAll(){
+  if(!ws||ws.readyState!==1||!SYMBOLS.length||queue.length)return;
+  let list=SYMBOLS.slice().sort((a,b)=>(b.name===CURRENT)-(a.name===CURRENT));
+  list.forEach(s=>queue.push({obj:{ticks_history:s.api,end:'latest',count:250,style:'candles',granularity:GRAN},tag:{t:'hist',id:s.id,g:GRAN}}));
+  log('Scanning '+list.length+' symbols on '+tfLabel()+' (~'+Math.ceil(list.length*0.11)+'s)...');
 }
+// live tick stream only for the selected symbol
+function watchTick(sym){
+  if(tickSub){send({forget:tickSub},{t:'forget'});tickSub=null;}
+  $('liveTick').textContent='--';
+  send({ticks:sym.api,subscribe:1},{t:'tick',id:sym.id});
+}
+function pick(sym){CURRENT=sym.name;renderMain(sym);renderAll();watchTick(sym);}
 
 // ===== OPTIONAL: authenticated account (PAT + App ID -> REST OTP -> authenticated WS) =====
 async function connectAuth(){
@@ -328,7 +355,7 @@ async function connectAuth(){
 
 // ===== TELEGRAM ALERTS =====
 let TG_TOKEN=(localStorage.getItem('tg_token')||'').trim(), TG_CHAT=(localStorage.getItem('tg_chat')||'').trim(), TG_ON=localStorage.getItem('tg_on')==='1';
-const lastSig={}, lastSentAt={}, COOLDOWN=60*60*1000; // same symbol+direction at most once per hour
+const lastSig={}, lastSentAt={}, COOLDOWN=60*60*1000, tgQ=[]; // same symbol+direction+timeframe at most once per hour
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function tgMsg(t){$('tgStatus').textContent=t;}
 function tgSave(){
@@ -345,6 +372,8 @@ async function tgSend(text){
     return true;
   }catch(e){log('❌ Telegram: '+e.message);tgMsg('❌ '+e.message);return false;}
 }
+// Telegram allows ~1 message/sec per chat, so auto-alerts go through a spaced queue
+setInterval(()=>{let t=tgQ.shift();if(t)tgSend(t);},1100);
 async function tgFindChat(){
   let t=$('tgToken').value.trim(); if(!t){tgMsg('Paste the bot token first.');return;}
   try{
@@ -361,8 +390,8 @@ async function tgTest(){
   if(ok)tgMsg('✅ Test sent — check Telegram');
 }
 function sigText(sym,r){
-  let tf=$('tfSel').options[$('tfSel').selectedIndex].text, d=sym.dec;
-  return (r.sig==='BUY'?'🟢':'🔴')+' <b>'+r.sig+' — '+esc(sym.name)+'</b> ('+tf+')\n'
+  let d=sym.dec||2;
+  return (r.sig==='BUY'?'🟢':'🔴')+' <b>'+r.sig+' — '+esc(sym.name)+'</b> ('+tfLabel()+')\n'
    +'Quantum: <b>'+r.score+'/100</b>\n'
    +'Entry: <code>'+r.price.toFixed(d)+'</code>\n'
    +'SL: <code>'+r.sl.toFixed(d)+'</code>\n'
@@ -372,21 +401,27 @@ function sigText(sym,r){
    +'🕒 '+new Date().toLocaleString('en-GB',{timeZone:'Asia/Muscat'})+'\n'
    +'<i>Source: Deriv live candles. Not financial advice.</i>';
 }
-// Fires only when a symbol flips into BUY/SELL. First reading per symbol after page load is a baseline (no alert).
+// Fires only when a symbol flips into BUY/SELL on the selected timeframe. First reading per symbol is a baseline. Closed markets are skipped.
 function checkAlert(sym,r){
   let prev=lastSig[sym.id]; lastSig[sym.id]=r.sig;
-  if(prev===undefined||!TG_ON||r.sig==='WAIT'||r.sig===prev)return;
-  let k=sym.id+r.sig,now=Date.now();
+  if(prev===undefined||!TG_ON||sym.closed||r.sig==='WAIT'||r.sig===prev)return;
+  let k=sym.id+r.sig+GRAN,now=Date.now();
   if(lastSentAt[k]&&now-lastSentAt[k]<COOLDOWN)return;
   lastSentAt[k]=now;
-  tgSend(sigText(sym,r)).then(ok=>{if(ok)log('✈️ Telegram sent: '+r.sig+' '+sym.name);});
+  tgQ.push(sigText(sym,r));
+  log('✈️ Queued Telegram: '+r.sig+' '+sym.name+' ('+tfLabel()+')');
 }
+// One digest message (chunked) instead of dozens of separate messages
 async function tgSendAll(){
-  let list=SYMBOLS.filter(s=>store[s.id]&&store[s.id].sig!=='WAIT');
+  let list=SYMBOLS.filter(s=>store[s.id]&&store[s.id].sig!=='WAIT'&&!s.closed).sort((a,b)=>Math.abs(50-store[b.id].score)-Math.abs(50-store[a.id].score));
   if(!list.length){tgMsg('No active BUY/SELL signals right now.');return;}
-  tgSave();let n=0;
-  for(const s of list){if(await tgSend(sigText(s,store[s.id])))n++;await new Promise(r=>setTimeout(r,400));}
-  tgMsg('✅ Sent '+n+' signal'+(n===1?'':'s'));
+  tgSave();
+  let lines=list.map(s=>{let r=store[s.id],d=s.dec||2;return (r.sig==='BUY'?'🟢':'🔴')+' <b>'+r.sig+'</b> '+esc(s.name)+' • Q'+r.score+' • <code>'+r.price.toFixed(d)+'</code> SL <code>'+r.sl.toFixed(d)+'</code> TP1 <code>'+r.tp1.toFixed(d)+'</code>';});
+  let chunks=[],cur='<b>QUANTUM X — '+list.length+' signals ('+tfLabel()+')</b>\n';
+  lines.forEach(l=>{if((cur+l).length>3500){chunks.push(cur);cur='';}cur+=l+'\n';});
+  chunks.push(cur);
+  let ok=true;for(const c of chunks){ok=(await tgSend(c))&&ok;await new Promise(r=>setTimeout(r,1100));}
+  if(ok)tgMsg('✅ Sent '+list.length+' signals');
 }
 $('tgToken').value=TG_TOKEN;$('tgChat').value=TG_CHAT;$('tgOn').checked=TG_ON;
 
@@ -435,38 +470,49 @@ function quantumAnalyze(sym,closes,src){
 }
 function renderMain(sym){
   let r=store[sym.id]; if(!r) return;
-  $('symName').textContent=sym.name;
-  $('mainPrice').textContent=r.price.toFixed(sym.dec);
+  let d=sym.dec||2;
+  $('symName').textContent=sym.name+(sym.closed?' 💤':'');
+  $('mainPrice').textContent=r.price.toFixed(d);
   $('qScore').textContent=r.score;
   $('qScore').style.color=r.score>=72?'#00e676':r.score<=28?'#ff5252':'#ffb300';
-  $('qLabel').textContent=r.score>=72?'STRONG SETUP — DERIV LIVE':r.score<=28?'STRONG SHORT — DERIV LIVE':'NO EDGE — DERIV LIVE';
-  $('mainChg').textContent=`RSI ${r.rsi.toFixed(1)} • MACD ${r.macd.toFixed(4)} • Supertrend ${r.st.dir} • VWAP ${r.vw.toFixed(sym.dec)} • Source: ${r.src}`;
+  $('qLabel').textContent=(r.score>=72?'STRONG SETUP':r.score<=28?'STRONG SHORT':'NO EDGE')+' — DERIV LIVE • '+tfLabel()+(sym.closed?' • MARKET CLOSED':'');
+  $('mainChg').textContent=`RSI ${r.rsi.toFixed(1)} • MACD ${r.macd.toFixed(4)} • Supertrend ${r.st.dir} • VWAP ${r.vw.toFixed(d)} • Source: ${r.src}`;
   let b=$('mainBadge'); b.textContent=r.sig; b.className='badge '+r.sig;
-  $('mainEntry').textContent=r.price.toFixed(sym.dec);
-  $('mainSL').textContent=r.sl.toFixed(sym.dec);
-  $('mainTP1').textContent=r.tp1.toFixed(sym.dec);
-  $('mainTP2').textContent=r.tp2.toFixed(sym.dec);
+  $('mainEntry').textContent=r.price.toFixed(d);
+  $('mainSL').textContent=r.sl.toFixed(d);
+  $('mainTP1').textContent=r.tp1.toFixed(d);
+  $('mainTP2').textContent=r.tp2.toFixed(d);
   $('mainConf').textContent=r.conf+'%';
   $('mainBar').style.width=r.conf+'%';
-  $('ob').textContent=r.ob.toFixed(sym.dec);
-  $('vwap').textContent=r.vw.toFixed(sym.dec);
+  $('ob').textContent=r.ob.toFixed(d);
+  $('vwap').textContent=r.vw.toFixed(d);
   $('st').textContent=r.st.dir;
   $('sweep').textContent=r.sweep;
-  if(ticksMap[sym.id]!==undefined)$('liveTick').textContent=Number(ticksMap[sym.id]).toFixed(sym.dec);
+  if(ticksMap[sym.id]!==undefined)$('liveTick').textContent=Number(ticksMap[sym.id]).toFixed(d);
   $('factors').innerHTML=r.factors.map(f=>`<div>${f[0]} <b style="float:right">${f[1]} ${f[2]}</b></div>`).join('');
   drawSpark('mainChart',closesMap[sym.id]);
   $('mainAI').innerHTML=`🤖 <b>QUANTUM AI: ${r.aiVerdict}</b><br>${r.aiReason}<br><span style="color:#00e676">Source: Deriv WebSocket — real candles, not simulated.</span>`;
   updateCalc();
 }
-function renderAll(){
+// debounced: candle responses arrive ~9/s, so re-render at most every 150ms
+function renderAll(){ if(rT)return; rT=setTimeout(()=>{rT=null;doRender();},150); }
+function doRender(){
   let tabs=$('symTabs'); tabs.innerHTML='';
   let grid=$('allGrid'); grid.innerHTML='';
-  let list=SYMBOLS.filter(s=>CAT==='ALL'||s.cat===CAT).map(s=>({sym:s,r:store[s.id]})).filter(x=>x.r).sort((a,b)=>Math.abs(50-b.r.score)-Math.abs(50-a.r.score));
-  if(list.length===0){ grid.innerHTML='<p style="font-size:12px;color:#8b98a9">No Deriv data yet — check the log above.</p>'; return; }
-  // if the selected symbol has no data (unlisted / market closed), jump to the first one that does
-  if(!store[(SYMBOLS.find(s=>s.name===CURRENT)||{}).id]){CURRENT=list[0].sym.name;renderMain(list[0].sym);}
-  list.forEach(({sym,r})=>{let btn=document.createElement('button');btn.textContent=sym.name;if(sym.name===CURRENT)btn.className='active';btn.onclick=()=>{CURRENT=sym.name;renderMain(sym);renderAll();};tabs.appendChild(btn);});
-  list.slice(0,12).forEach(({sym,r})=>{let div=document.createElement('div');div.className='mini'+(sym.name===CURRENT?' active':'');div.innerHTML=`<small>${sym.name}</small><b>${r.price.toFixed(sym.dec)}</b><div style="font-size:12px">Quantum <b style="color:${r.score>=72?'#00e676':r.score<=28?'#ff5252':'#ffb300'}">${r.score}</b> • ${r.sig}<br><span style="font-size:11px;color:#8b98a9">${r.aiVerdict}</span></div>`;div.onclick=()=>{CURRENT=sym.name;renderMain(sym);renderAll();};grid.appendChild(div);});
+  let withData=SYMBOLS.filter(s=>store[s.id]);
+  $('scanInfo').textContent='Symbols: '+withData.length+' / '+SYMBOLS.length+' • '+tfLabel();
+  let q=($('symSearch').value||'').trim().toLowerCase();
+  let list=withData.filter(s=>(CAT==='ALL'||s.cat===CAT)&&(!q||s.name.toLowerCase().includes(q)||s.id.toLowerCase().includes(q)))
+    .map(s=>({sym:s,r:store[s.id]})).sort((a,b)=>Math.abs(50-b.r.score)-Math.abs(50-a.r.score));
+  if(withData.length===0){ grid.innerHTML='<p style="font-size:12px;color:#8b98a9">No Deriv data yet — check the log above.</p>'; return; }
+  // selected symbol has no data (unlisted / still loading) → fall back to the strongest one we have
+  if(!store[(SYMBOLS.find(s=>s.name===CURRENT)||{}).id]){
+    let best=withData.slice().sort((a,b)=>Math.abs(50-store[b.id].score)-Math.abs(50-store[a.id].score))[0];
+    CURRENT=best.name;renderMain(best);watchTick(best);
+  }
+  if(list.length===0){ grid.innerHTML='<p style="font-size:12px;color:#8b98a9">No matches.</p>'; return; }
+  list.slice(0,150).forEach(({sym})=>{let btn=document.createElement('button');btn.textContent=sym.name;if(sym.name===CURRENT)btn.className='active';btn.onclick=()=>pick(sym);tabs.appendChild(btn);});
+  list.slice(0,40).forEach(({sym,r})=>{let div=document.createElement('div');div.className='mini'+(sym.name===CURRENT?' active':'');div.innerHTML=`<small>${sym.name}${sym.closed?' 💤':''}</small><br><b>${r.price.toFixed(sym.dec||2)}</b><div style="font-size:12px">Quantum <b style="color:${r.score>=72?'#00e676':r.score<=28?'#ff5252':'#ffb300'}">${r.score}</b> • ${r.sig}<br><span style="font-size:11px;color:#8b98a9">${r.aiVerdict}</span></div>`;div.onclick=()=>pick(sym);grid.appendChild(div);});
 }
 function updateCalc(){
   let cur=SYMBOLS.find(s=>s.name===CURRENT), r=cur?store[cur.id]:null;
