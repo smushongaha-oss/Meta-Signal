@@ -90,6 +90,8 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f
 </select>
 <button class="btn2" style="width:auto" onclick="reconnect()">↻ Reconnect Deriv</button>
 <input id="symSearch" type="text" placeholder="🔍 Search symbol..." style="width:200px;margin:0;padding:8px" oninput="renderAll()">
+<input id="customSym" type="text" placeholder="Add Deriv symbol e.g. OTC_NDX" style="width:230px;margin:0;padding:8px">
+<button class="btn2" style="width:auto" onclick="addCustom()">➕ Add</button>
 </div>
 
 <div class="cat" id="catTabs"><button data-cat="ALL" class="active">All</button></div>
@@ -116,6 +118,10 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #26303f
 <div>
 <div class="card"><h3>⚡ Quantum Scan — Deriv Live Only</h3><p style="font-size:12px;color:#8b98a9">All Deriv symbols, ranked by signal strength. Only symbols with real Deriv data appear here.</p><div class="allGrid" id="allGrid"><p style="font-size:12px;color:#8b98a9">Waiting for Deriv...</p></div></div>
 <div class="card" style="margin-top:14px"><h3>⚖️ Quantum Risk</h3><label>Balance ($)</label><input id="bal" type="number" value="100"><label>Risk %</label><input id="riskPct" type="number" value="1"><div id="calcOut" style="background:#05070c;padding:12px;border-radius:10px;font-size:13px;line-height:1.7">...</div></div>
+<div class="card" style="margin-top:14px"><h3>🧪 Backtest</h3>
+<p style="font-size:12px;color:#8b98a9;margin:6px 0 10px">Replays Deriv history (last ~2000 candles per symbol, selected timeframe) and compares the old score against the new one (CCI + swing S/R). Each trade is held max 24 candles; if SL and TP touch in the same candle, SL counts.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" onclick="runBacktest('one')">Selected symbol</button><button class="btn2" onclick="runBacktest('cat')">Current category (max 40)</button></div>
+<div id="btOut" style="background:#05070c;padding:12px;border-radius:10px;font-size:13px;line-height:1.7;margin-top:10px">Not run yet.</div></div>
 </div>
 </div>
 </div>
@@ -139,9 +145,10 @@ const DEFAULTS=[
 ['cryBTCUSD','BTC / USD','CRYPTO'],['cryETHUSD','ETH / USD','CRYPTO'],
 ['R_10','Volatility 10 Index','SYNTH'],['R_25','Volatility 25 Index','SYNTH'],['R_50','Volatility 50 Index','SYNTH'],['R_75','Volatility 75 Index','SYNTH'],['R_100','Volatility 100 Index','SYNTH'],
 ['1HZ10V','Volatility 10 (1s) Index','SYNTH'],['1HZ25V','Volatility 25 (1s) Index','SYNTH'],['1HZ50V','Volatility 50 (1s) Index','SYNTH'],['1HZ75V','Volatility 75 (1s) Index','SYNTH'],['1HZ100V','Volatility 100 (1s) Index','SYNTH'],
-['BOOM1000','Boom 1000 Index','SYNTH'],['CRASH1000','Crash 1000 Index','SYNTH'],['BOOM500','Boom 500 Index','SYNTH'],['CRASH500','Crash 500 Index','SYNTH']];
+['BOOM1000','Boom 1000 Index','SYNTH'],['CRASH1000','Crash 1000 Index','SYNTH'],['BOOM500','Boom 500 Index','SYNTH'],['CRASH500','Crash 500 Index','SYNTH'],
+['OTC_NDX','US Tech 100','INDICES']];
 const CATMAP={forex:'FOREX',synthetic_index:'SYNTH',cryptocurrency:'CRYPTO',commodities:'COMMODITIES',indices:'INDICES',stocks:'STOCKS',basket_index:'BASKET'};
-const CATLABEL={FOREX:'💱 Forex',SYNTH:'🎲 Synthetic',CRYPTO:'₿ Crypto',COMMODITIES:'🥇 Commodities',INDICES:'📈 Indices',STOCKS:'🏢 Stocks',BASKET:'🧺 Baskets'};
+const CATLABEL={FOREX:'💱 Forex',SYNTH:'🎲 Synthetic',CRYPTO:'₿ Crypto',COMMODITIES:'🥇 Commodities',INDICES:'📈 Indices',STOCKS:'🏢 Stocks',BASKET:'🧺 Baskets',CUSTOM:'⭐ Custom'};
 
 const $=id=>document.getElementById(id);
 if(TOKEN)$('tokenInput').value=TOKEN;
@@ -155,7 +162,7 @@ const tfLabel=()=>$('tfSel').options[$('tfSel').selectedIndex].text;
 // Timeframe change: clear everything and rescan on the new granularity (no alerts on the switch)
 $('tfSel').onchange=e=>{
   GRAN=parseInt(e.target.value);
-  queue=[];store={};closesMap={};errSeen={};
+  queue=[];btRun++;store={};closesMap={};errSeen={};
   Object.keys(lastSig).forEach(k=>delete lastSig[k]);
   log('Timeframe → '+tfLabel()+' — rescanning...');
   renderAll();scanAll();
@@ -225,19 +232,27 @@ function connect(){
     if(d.error){
       let key=(tag.id||tag.t||'')+d.error.code;
       if(!errSeen[key]){errSeen[key]=1;log('Deriv error'+(tag.id?' ['+tag.id+']':'')+': '+(d.error.message||JSON.stringify(d.error)));}
+      if(tag.t==='bt'&&tag.run===btRun)btStep(null);
       if(tag.t==='as'&&!built)onSymbols([]);
       return;
     }
     if(tag.t==='as'||d.msg_type==='active_symbols'){onSymbols(d.active_symbols||[]);return;}
+    if(tag.t==='bt'){
+      if(tag.run!==btRun||tag.g!==GRAN)return;
+      let sym=BY[tag.id],res=null;
+      if(sym&&d.candles&&d.candles.length>=300)res=btSymbol(sym,d.candles.map(toCd));
+      btStep(res);
+      return;
+    }
     if(tag.t==='hist'||d.msg_type==='candles'){
       if(tag.g!==GRAN)return;
       let sym=BY[tag.id]; if(!sym||!d.candles||d.candles.length<30)return;
-      let closes=d.candles.map(c=>Number(c.close));
+      let cdl=d.candles.map(toCd), closes=cdl.map(x=>x.c);
       let dec=sym.dec||2;
       closes.slice(-20).forEach(c=>{let p=(String(c).split('.')[1]||'').length;if(p>dec)dec=Math.min(p,8);});
       sym.dec=dec;
       closesMap[sym.id]=closes;
-      store[sym.id]=quantumAnalyze(sym,closes,'DERIV LIVE');
+      store[sym.id]=quantumAnalyze(sym,closes,'DERIV LIVE',cdl);
       checkAlert(sym,store[sym.id]);
       renderAll();
       if(sym.name===CURRENT)renderMain(sym);
@@ -275,7 +290,7 @@ function onSymbols(list){
   let names={},arr=[];
   list.forEach(s=>{
     let id=symId(s); if(!id||s.is_trading_suspended===1||s.is_trading_suspended===true)return;
-    let market=String(s.market||'other').toLowerCase();
+    let market=String(s.market||s.underlying_symbol_type||'other').toLowerCase();
     let name=s.display_name||s.underlying_symbol_name||s.name||id;
     if(names[name])name=name+' ('+id+')'; names[name]=1;
     arr.push({id,api:id,name,market,cat:CATMAP[market]||market.toUpperCase(),dec:2,closed:isClosed(s),
@@ -285,6 +300,7 @@ function onSymbols(list){
     log('⚠️ Could not read Deriv symbol list — using built-in list');
     arr=DEFAULTS.map(d=>({id:d[0],api:d[0],name:d[1],market:d[2].toLowerCase(),cat:d[2],dec:2,closed:false,boom:/^BOOM/i.test(d[0]),crash:/^CRASH/i.test(d[0])}));
   }
+  customIds().forEach(id=>{if(!arr.some(x=>x.id===id))arr.push(mkCustom(id));});
   let order=Object.keys(CATLABEL);
   arr.sort((a,b)=>(order.indexOf(a.cat)+1||99)-(order.indexOf(b.cat)+1||99)||a.name.localeCompare(b.name));
   SYMBOLS=arr;BY={};arr.forEach(s=>BY[s.id]=s);
@@ -292,6 +308,19 @@ function onSymbols(list){
   buildCats();
   scanAll();
   let cur=SYMBOLS.find(s=>s.name===CURRENT); if(cur)watchTick(cur);
+}
+// Manually added Deriv symbols (saved in this browser). Useful if a symbol isn't in Deriv's active list.
+const customIds=()=>{try{return JSON.parse(localStorage.getItem('custom_syms')||'[]');}catch(e){return[];}};
+const mkCustom=id=>({id,api:id,name:id,market:'custom',cat:'CUSTOM',dec:2,closed:false,boom:/^BOOM/i.test(id),crash:/^CRASH/i.test(id)});
+function addCustom(){
+  let id=$('customSym').value.trim(); if(!id)return;
+  let ids=customIds(); if(!ids.includes(id)){ids.push(id);localStorage.setItem('custom_syms',JSON.stringify(ids));}
+  $('customSym').value='';
+  if(!built){log('Added '+id+' — will load once connected.');return;}
+  if(BY[id]){pick(BY[id]);return;}
+  let s=mkCustom(id);SYMBOLS.push(s);BY[id]=s;buildCats();
+  queue.unshift({obj:{ticks_history:s.api,end:'latest',count:250,style:'candles',granularity:GRAN},tag:{t:'hist',id:s.id,g:GRAN}});
+  log('Added custom symbol '+id+' — requesting candles...');
 }
 // queue candle requests for every symbol (selected symbol first); skip if previous scan is still draining
 function scanAll(){
@@ -398,6 +427,7 @@ function sigText(sym,r){
    +'TP1: <code>'+r.tp1.toFixed(d)+'</code>\n'
    +'TP2: <code>'+r.tp2.toFixed(d)+'</code>\n'
    +'RSI '+r.rsi.toFixed(1)+' • Supertrend '+r.st.dir+' • '+esc(r.sweep.replace(/[^\w ]/g,'').trim())+'\n'
+   +(r.S||r.R?'S/R: '+(r.S?r.S.toFixed(d):'-')+' / '+(r.R?r.R.toFixed(d):'-')+(r.cci!=null?' • CCI '+r.cci.toFixed(0):'')+'\n':'')
    +'🕒 '+new Date().toLocaleString('en-GB',{timeZone:'Asia/Muscat'})+'\n'
    +'<i>Source: Deriv live candles. Not financial advice.</i>';
 }
@@ -431,7 +461,33 @@ function rsi(c,p=14){let g=0,l=0;for(let i=c.length-p;i<c.length;i++){let d=c[i]
 function drawSpark(id,closes){let c=$(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(!closes)return;let v=closes.slice(-100),min=Math.min(...v),max=Math.max(...v);ctx.beginPath();v.forEach((x,i)=>{let px=i/(v.length-1)*c.width,py=c.height-((x-min)/(max-min||1))*c.height;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.strokeStyle=v[v.length-1]>=v[0]?'#00e676':'#ff5252';ctx.lineWidth=2;ctx.stroke();}
 function supertrend(closes){let atr=0;for(let i=1;i<14;i++)atr+=Math.abs(closes[i]-closes[i-1]);atr/=13;let price=closes[closes.length-1],avg=(Math.max(...closes.slice(-14))+Math.min(...closes.slice(-14)))/2;let upper=avg+atr*1.5,lower=avg-atr*1.5;if(price>upper)return{dir:'BULL',val:lower};if(price<lower)return{dir:'BEAR',val:upper};return{dir:price>ema(closes,20)?'BULL':'BEAR',val:avg};}
 function vwap(closes){let s=0;closes.forEach(c=>s+=c);return s/closes.length;}
-function quantumAnalyze(sym,closes,src){
+const toCd=c=>({o:Number(c.open),h:Number(c.high),l:Number(c.low),c:Number(c.close)});
+function atrOf(cd,p=14){let s=0;for(let i=cd.length-p;i<cd.length;i++){let b=cd[i],pc=cd[i-1].c;s+=Math.max(b.h-b.l,Math.abs(b.h-pc),Math.abs(b.l-pc));}return s/p;}
+function cciAt(cd,j,p=14){
+  let tp=[];for(let i=j-p+1;i<=j;i++)tp.push((cd[i].h+cd[i].l+cd[i].c)/3);
+  let m=tp.reduce((a,b)=>a+b,0)/p, md=tp.reduce((a,b)=>a+Math.abs(b-m),0)/p;
+  return md?(tp[p-1]-m)/(0.015*md):0;
+}
+// swing highs/lows (3 bars each side) clustered into zones within 0.5*ATR; n = number of touches
+function srZones(cd,atr){
+  let k=3,piv=[];
+  for(let i=k;i<cd.length-k;i++){
+    let hi=true,lo=true;
+    for(let j=1;j<=k;j++){
+      if(cd[i].h<=cd[i-j].h||cd[i].h<=cd[i+j].h)hi=false;
+      if(cd[i].l>=cd[i-j].l||cd[i].l>=cd[i+j].l)lo=false;
+    }
+    if(hi)piv.push(cd[i].h); if(lo)piv.push(cd[i].l);
+  }
+  piv.sort((a,b)=>a-b);
+  let zones=[],tol=atr*0.5;
+  piv.forEach(p=>{let z=zones[zones.length-1];if(z&&p-z.top<=tol){z.top=p;z.sum+=p;z.n++;z.lvl=z.sum/z.n;}else zones.push({top:p,sum:p,n:1,lvl:p});});
+  return zones;
+}
+// cd = candles [{o,h,l,c}]; opts {sr,cci} switch the new factors on/off (used by the backtest to compare old vs new)
+function quantumAnalyze(sym,closes,src,cd,opts){
+  const o=Object.assign({sr:true,cci:true},opts||{});
+  if(!cd||cd.length<60){o.sr=false;o.cci=false;}
   let price=closes[closes.length-1],r=rsi(closes),e50=ema(closes,50),e200=ema(closes,200),macd=ema(closes,12)-ema(closes,26);
   let st=supertrend(closes),vw=vwap(closes);
   let last50=closes.slice(-50),sup=Math.min(...last50),resL=Math.max(...last50);
@@ -451,6 +507,26 @@ function quantumAnalyze(sym,closes,src){
   if(dist<0.8){score+=8;factors.push(['At Key Level','+8','🟢'])}else if(dist>2){score-=5;factors.push(['Mid-Range','-5','🔴'])}else{factors.push(['Near Level','+2','⚪'])}
   let vol=Math.abs(price-closes[closes.length-5])/closes[closes.length-5]*100;
   if(vol>3){score-=8;factors.push(['Too Volatile','-8','🔴'])}else{score+=3;factors.push(['Vol OK','+3','🟢'])}
+  let cciV=null,S=null,R=null,atrN=null,above=[],below=[];
+  if(o.cci){
+    let n=cd.length-1,c0=cciAt(cd,n),c1=cciAt(cd,n-1),c2=cciAt(cd,n-2); cciV=c0;
+    if(Math.min(c1,c2)<-100&&c0>=-100){score+=8;factors.push(['CCI Cross Up -100','+8','🟢'])}
+    else if(Math.max(c1,c2)>100&&c0<=100){score-=8;factors.push(['CCI Cross Down +100','-8','🔴'])}
+    else if(c0<-100){score+=3;factors.push(['CCI Oversold','+3','🟢'])}
+    else if(c0>100){score-=3;factors.push(['CCI Overbought','-3','🔴'])}
+    else{factors.push(['CCI Neutral','0','⚪'])}
+  }
+  if(o.sr){
+    atrN=Math.max(atrOf(cd),price*0.0002);
+    let zones=srZones(cd,atrN);
+    below=zones.filter(z=>z.lvl<price).sort((a,b)=>b.lvl-a.lvl);
+    above=zones.filter(z=>z.lvl>price).sort((a,b)=>a.lvl-b.lvl);
+    S=below.find(z=>z.n>=2)||below[0]; R=above.find(z=>z.n>=2)||above[0];
+    let lc=cd[cd.length-1],bull=lc.c>lc.o,bear=lc.c<lc.o;
+    if(S&&price-S.lvl<=0.75*atrN&&bull){let p=S.n>=2?10:5;score+=p;factors.push(['Bounce @ Support x'+S.n,'+'+p,'🟢'])}
+    else if(R&&R.lvl-price<=0.75*atrN&&bear){let p=R.n>=2?10:5;score-=p;factors.push(['Rejection @ Resistance x'+R.n,'-'+p,'🔴'])}
+    else{factors.push(['No S/R Reaction','0','⚪'])}
+  }
   score=Math.max(5,Math.min(98,score));
   let sig='WAIT';if(score>=72)sig='BUY';else if(score<=28)sig='SELL';
   let aiVerdict,aiReason;
@@ -459,14 +535,33 @@ function quantumAnalyze(sym,closes,src){
   else if(sig==='BUY'){aiVerdict='QUANTUM BUY ✅';aiReason=`Quantum ${score}/100 on REAL Deriv candles. ${sweepBull?'Sweep confirmed. ':''}Below VWAP, Supertrend ${st.dir}.`;}
   else if(sig==='SELL'){aiVerdict='QUANTUM SELL 🔴';aiReason=`Quantum ${score}/100 on REAL Deriv candles. ${sweepBear?'Sweep confirmed. ':''}Above VWAP, Supertrend ${st.dir}.`;}
   else{aiVerdict='NO TRADE — WAIT';aiReason=`Quantum only ${score}/100 on real Deriv data. Need 72+ / 28-. Best trade is no trade.`;}
-  let atrRaw=Math.abs(price-closes[closes.length-14])/14||price*0.001;
-  let atr=sym.cat==='FOREX'?Math.max(atrRaw,price*0.0012):Math.max(atrRaw,price*0.003);
-  if(price>50&&price<250)atr=Math.max(atrRaw,price*0.0015);
-  let sl,tp1,tp2;
-  if(sig==='BUY'){sl=price-atr*1.5;tp1=price+atr*2;tp2=price+atr*3.5;}
-  else if(sig==='SELL'){sl=price+atr*1.5;tp1=price-atr*2;tp2=price-atr*3.5;}
-  else{sl=price-atr*1.5;tp1=price+atr*2;tp2=price+atr*3.5;}
-  return{price,rsi:r,e50,e200,macd,st,vw,sup,resL,dist,sweep,ob,score,sig,conf:score,aiVerdict,aiReason,factors,sl,tp1,tp2,atr,vol,src};
+  let sl,tp1,tp2,atr;
+  if(o.sr){
+    // SL just beyond the nearest swing zone, TP at the next opposite zone (fallback: ATR / risk multiples)
+    atr=atrN;
+    if(sig!=='SELL'){
+      let slc=S?S.lvl-0.25*atr:null;
+      sl=(slc&&price-slc>=0.5*atr&&price-slc<=3*atr)?slc:price-atr*1.5;
+      let risk=price-sl;
+      tp1=(R&&R.lvl-price>=risk)?R.lvl:price+risk*2;
+      let nx=above.find(z=>z.lvl>tp1+0.5*atr);
+      tp2=nx?nx.lvl:Math.max(price+risk*3.5,tp1+risk);
+    }else{
+      let slc=R?R.lvl+0.25*atr:null;
+      sl=(slc&&slc-price>=0.5*atr&&slc-price<=3*atr)?slc:price+atr*1.5;
+      let risk=sl-price;
+      tp1=(S&&price-S.lvl>=risk)?S.lvl:price-risk*2;
+      let nx=below.find(z=>z.lvl<tp1-0.5*atr);
+      tp2=nx?nx.lvl:Math.min(price-risk*3.5,tp1-risk);
+    }
+  }else{
+    let atrRaw=Math.abs(price-closes[closes.length-14])/14||price*0.001;
+    atr=sym.cat==='FOREX'?Math.max(atrRaw,price*0.0012):Math.max(atrRaw,price*0.003);
+    if(price>50&&price<250)atr=Math.max(atrRaw,price*0.0015);
+    if(sig==='SELL'){sl=price+atr*1.5;tp1=price-atr*2;tp2=price-atr*3.5;}
+    else{sl=price-atr*1.5;tp1=price+atr*2;tp2=price+atr*3.5;}
+  }
+  return{price,rsi:r,e50,e200,macd,st,vw,sup,resL,dist,sweep,ob,score,sig,conf:score,aiVerdict,aiReason,factors,sl,tp1,tp2,atr,vol,src,cci:cciV,S:S?S.lvl:null,R:R?R.lvl:null};
 }
 function renderMain(sym){
   let r=store[sym.id]; if(!r) return;
@@ -476,7 +571,7 @@ function renderMain(sym){
   $('qScore').textContent=r.score;
   $('qScore').style.color=r.score>=72?'#00e676':r.score<=28?'#ff5252':'#ffb300';
   $('qLabel').textContent=(r.score>=72?'STRONG SETUP':r.score<=28?'STRONG SHORT':'NO EDGE')+' — DERIV LIVE • '+tfLabel()+(sym.closed?' • MARKET CLOSED':'');
-  $('mainChg').textContent=`RSI ${r.rsi.toFixed(1)} • MACD ${r.macd.toFixed(4)} • Supertrend ${r.st.dir} • VWAP ${r.vw.toFixed(d)} • Source: ${r.src}`;
+  $('mainChg').textContent=`RSI ${r.rsi.toFixed(1)} • MACD ${r.macd.toFixed(4)} • Supertrend ${r.st.dir} • VWAP ${r.vw.toFixed(d)}${r.cci!=null?' • CCI '+r.cci.toFixed(0):''}${r.S?' • S '+r.S.toFixed(d):''}${r.R?' • R '+r.R.toFixed(d):''} • Source: ${r.src}`;
   let b=$('mainBadge'); b.textContent=r.sig; b.className='badge '+r.sig;
   $('mainEntry').textContent=r.price.toFixed(d);
   $('mainSL').textContent=r.sl.toFixed(d);
@@ -513,6 +608,53 @@ function doRender(){
   if(list.length===0){ grid.innerHTML='<p style="font-size:12px;color:#8b98a9">No matches.</p>'; return; }
   list.slice(0,150).forEach(({sym})=>{let btn=document.createElement('button');btn.textContent=sym.name;if(sym.name===CURRENT)btn.className='active';btn.onclick=()=>pick(sym);tabs.appendChild(btn);});
   list.slice(0,40).forEach(({sym,r})=>{let div=document.createElement('div');div.className='mini'+(sym.name===CURRENT?' active':'');div.innerHTML=`<small>${sym.name}${sym.closed?' 💤':''}</small><br><b>${r.price.toFixed(sym.dec||2)}</b><div style="font-size:12px">Quantum <b style="color:${r.score>=72?'#00e676':r.score<=28?'#ff5252':'#ffb300'}">${r.score}</b> • ${r.sig}<br><span style="font-size:11px;color:#8b98a9">${r.aiVerdict}</span></div>`;div.onclick=()=>pick(sym);grid.appendChild(div);});
+}
+// ===== BACKTEST — walk-forward over Deriv history; old score vs new (CCI + S/R) =====
+let btRun=0,btAgg=null,btTotal=0,btDone=0;
+const BT_H=24; // max candles a trade is held
+function btSymbol(sym,cd){
+  let res={};
+  [['old',{sr:false,cci:false}],['neu',{sr:true,cci:true}]].forEach(([key,opt])=>{
+    let n=0,w=0,sumR=0,i=249;
+    while(i<cd.length-1){
+      let win=cd.slice(i-249,i+1), r=quantumAnalyze(sym,win.map(x=>x.c),'BT',win,opt);
+      if(r.sig==='WAIT'){i++;continue;}
+      let dir=r.sig==='BUY'?1:-1, risk=Math.abs(r.price-r.sl), reward=Math.abs(r.tp1-r.price);
+      if(!(risk>0)){i++;continue;}
+      let out=null,j=i+1,end=Math.min(cd.length-1,i+BT_H);
+      for(;j<=end;j++){
+        let b=cd[j];
+        let hitSL=dir===1?b.l<=r.sl:b.h>=r.sl, hitTP=dir===1?b.h>=r.tp1:b.l<=r.tp1;
+        if(hitSL){out=-1;break;}
+        if(hitTP){out=reward/risk;break;}
+      }
+      if(out===null){j=end;out=dir*(cd[end].c-r.price)/risk;}
+      n++;if(out>0)w++;sumR+=out;
+      i=j; // next entry no earlier than the candle this trade closed on
+    }
+    res[key]={n,w,sumR};
+  });
+  return res;
+}
+function btStep(res){
+  if(!btAgg)return;
+  if(res)['old','neu'].forEach(k=>{btAgg[k].n+=res[k].n;btAgg[k].w+=res[k].w;btAgg[k].sumR+=res[k].sumR;});
+  btDone++;
+  let fmt=a=>a.n?`${a.n} trades • win ${(a.w/a.n*100).toFixed(1)}% • avg ${(a.sumR/a.n).toFixed(2)}R • total ${a.sumR.toFixed(1)}R`:'no signals';
+  let warn=(btDone>=btTotal&&Math.min(btAgg.old.n,btAgg.neu.n)<30)?'<br><span style="color:#ffb300">⚠️ Small sample (&lt;30 trades) — treat as noise.</span>':'';
+  $('btOut').innerHTML=(btDone<btTotal?`Running ${btDone}/${btTotal}...<br>`:`Done ✅ (${btTotal} symbol${btTotal===1?'':'s'}, ${tfLabel()})<br>`)
+    +'<b>Old score:</b> '+fmt(btAgg.old)+'<br><b>New (CCI + S/R):</b> '+fmt(btAgg.neu)+warn;
+}
+function runBacktest(scope){
+  if(!ws||ws.readyState!==1||!SYMBOLS.length){$('btOut').textContent='Connect to Deriv first.';return;}
+  let list=scope==='one'?SYMBOLS.filter(s=>s.name===CURRENT):SYMBOLS.filter(s=>(CAT==='ALL'||s.cat===CAT)&&!s.boom&&!s.crash).slice(0,40);
+  if(!list.length){$('btOut').textContent='No symbols to test.';return;}
+  btRun++;btTotal=list.length;btDone=0;
+  btAgg={old:{n:0,w:0,sumR:0},neu:{n:0,w:0,sumR:0}};
+  let items=list.map(s=>({obj:{ticks_history:s.api,end:'latest',count:2000,style:'candles',granularity:GRAN},tag:{t:'bt',id:s.id,g:GRAN,run:btRun}}));
+  queue.unshift(...items);
+  $('btOut').textContent='Running 0/'+btTotal+'...';
+  log('Backtest started on '+btTotal+' symbol(s), '+tfLabel());
 }
 function updateCalc(){
   let cur=SYMBOLS.find(s=>s.name===CURRENT), r=cur?store[cur.id]:null;
